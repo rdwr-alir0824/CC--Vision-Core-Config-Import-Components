@@ -8,7 +8,10 @@ fail() {
     exit 1
 }
 
-# Initial offline qualification supports only menu startup and help.
+# Offline execution remains the default.
+NETWORK_MODE="none"
+LIVE_MODE=false
+
 case "$#" in
     0)
         ;;
@@ -17,7 +20,8 @@ case "$#" in
             --help|-h)
                 ;;
             --allow-live)
-                fail "Live execution is not enabled in this deployment."
+                NETWORK_MODE="bridge"
+                LIVE_MODE=true
                 ;;
             *)
                 fail "Unsupported argument: $1"
@@ -46,7 +50,7 @@ export DOCKER_HOST="unix:///var/run/docker.sock"
 docker info >/dev/null 2>&1 \
     || fail "Cannot access the Docker daemon."
 
-export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.1.0}"
+export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.2.0}"
 
 DATA_DIR="${CCV_CORE_DATA_DIR:-../ccv-runtime/core}"
 
@@ -68,7 +72,36 @@ DATA_ATTRIBUTES="$(stat -c '%u:%g:%a' -- "$DATA_DIR")"
 
 export CCV_CORE_DATA_DIR="$DATA_DIR"
 export CCV_ALLOW_INSECURE_TLS_EXCEPTION="${CCV_ALLOW_INSECURE_TLS_EXCEPTION:-false}"
-export CCV_TRUSTED_CA="${CCV_TRUSTED_CA:-}"
+# Custom CA files are supplied by the deployment administrator.
+# Never modify the appliance certificate store.
+if [[ "$LIVE_MODE" == true && -n "${CCV_TRUSTED_CA:-}" ]]; then
+    fail "Use CCV_CORE_CA_FILE to specify a host CA file."
+fi
+
+export CCV_TRUSTED_CA=""
+CA_FILE=""
+
+if [[ "$LIVE_MODE" == true && -n "${CCV_CORE_CA_FILE:-}" ]]; then
+    [[ "$CCV_CORE_CA_FILE" == /* ]] \
+        || fail "Custom CA file requires an absolute path."
+
+    [[ -f "$CCV_CORE_CA_FILE" ]] \
+        || fail "Custom CA file does not exist."
+
+    CA_FILE="$(realpath -e -- "$CCV_CORE_CA_FILE")" \
+        || fail "Cannot resolve custom CA file."
+
+    case "$CA_FILE" in
+        "$APP_DIR"|"$APP_DIR"/*|"$DATA_DIR"|"$DATA_DIR"/*)
+            fail "Custom CA must be outside the repository and writable data directory."
+            ;;
+        *','*|*'"'*|*$'\n'*|*$'\r'*)
+            fail "Unsupported characters in custom CA path."
+            ;;
+    esac
+
+    export CCV_TRUSTED_CA="/ccv-trusted-ca.pem"
+fi
 
 docker image inspect "$CCV_CORE_IMAGE" >/dev/null 2>&1 \
     || fail "Required image is not loaded: $CCV_CORE_IMAGE"
@@ -84,7 +117,6 @@ DOCKER_RUN=(
     docker run
     --rm
     --pull=never
-    --network none
     --read-only
     --user 10001:10001
     --cap-drop ALL
@@ -96,11 +128,31 @@ DOCKER_RUN=(
     --env CCV_TRUSTED_CA
 )
 
-if [[ "$#" -eq 1 ]]; then
-    exec "${DOCKER_RUN[@]}" "$CCV_CORE_IMAGE" "$@"
+if [[ -n "$CA_FILE" ]]; then
+    DOCKER_RUN+=(
+        --mount "type=bind,source=$CA_FILE,target=/ccv-trusted-ca.pem,readonly"
+    )
+fi
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    exec "${DOCKER_RUN[@]}" --network none "$CCV_CORE_IMAGE" "$@"
 fi
 
 [[ -t 0 && -t 1 ]] \
     || fail "An interactive terminal is required."
 
-exec "${DOCKER_RUN[@]}" -it "$CCV_CORE_IMAGE"
+# Validate the supplied CA inside the restricted container.
+if [[ -n "$CA_FILE" ]]; then
+    printf '[INFO] Validating custom CA certificate bundle.\n'
+
+    "${DOCKER_RUN[@]}" \
+        --network none \
+        --entrypoint python \
+        "$CCV_CORE_IMAGE" \
+        -c 'import ssl; ssl.create_default_context(cafile="/ccv-trusted-ca.pem")' \
+        || fail "Custom CA validation failed. Check certificate format and container read permissions."
+
+    printf '[ OK ] Custom CA certificate bundle loaded.\n'
+fi
+
+exec "${DOCKER_RUN[@]}" --network "$NETWORK_MODE" -it "$CCV_CORE_IMAGE" "$@"
