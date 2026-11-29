@@ -9,7 +9,7 @@ from getpass import GetPassWarning, getpass
 from pathlib import Path
 
 from .tls_policy import TLSPolicyError, exceptions_allowed
-from .config import ConfigError, ControllerConfig, prompt_config
+from .config import ConfigError, ControllerConfig
 from .contracts import JsonValue
 from .http_backend import ConnectionFactory
 from .objects import (
@@ -35,6 +35,29 @@ class CliInputError(ValueError):
 
 class OperationCancelled(Exception):
     pass
+
+
+class BackToPrevious(Exception):
+    pass
+
+
+def _navigation_reader(
+    reader: Callable[[str], str],
+) -> Callable[[str], str]:
+
+    def read(prompt: str) -> str:
+        value = reader(prompt)
+        command = value.strip().lower()
+
+        if command == ":cancel":
+            raise OperationCancelled
+
+        if command == ":back":
+            raise BackToPrevious
+
+        return value
+
+    return read
 
 
 def _hidden_password(prompt: str) -> str:
@@ -83,34 +106,115 @@ def _config(
         raise CliInputError(str(error)) from None
 
     product = "cyber-controller"
-
-    if source:
-        choice = reader(
-            "Source product: 1 Vision, 2 Cyber Controller: "
-        ).strip()
-
-        if choice not in ("1", "2"):
-            raise CliInputError("Invalid source product selection.")
-
-        product = "vision" if choice == "1" else "cyber-controller"
-
-    config = prompt_config(
-        product,
-        input_fn=reader,
-        password_fn=password_reader,
-    )
+    product_selected = False
+    address = ""
+    username = ""
+    first_step = 0 if source else 1
+    step = first_step
 
     trusted_ca = os.environ.get("CCV_TRUSTED_CA") or None
 
-    if trusted_ca is not None:
-        config = replace(config, trusted_ca=trusted_ca)
+    while True:
+        try:
+            if step == 0:
+                default = (
+                    "1" if product == "vision" else "2"
+                )
 
+                prompt = (
+                    "Source product: 1 Vision, "
+                    "2 Cyber Controller"
+                )
+
+                if product_selected:
+                    prompt += f" [{default}]"
+
+                choice = reader(prompt + ": ").strip()
+
+                if not choice and product_selected:
+                    choice = default
+
+                if choice not in ("1", "2"):
+                    raise CliInputError(
+                        "Invalid source product selection."
+                    )
+
+                product = (
+                    "vision"
+                    if choice == "1"
+                    else "cyber-controller"
+                )
+
+                product_selected = True
+                step = 1
+
+            elif step == 1:
+                prompt = "Controller address"
+
+                if address:
+                    prompt += f" [{address!r}]"
+
+                value = reader(prompt + ": ").strip()
+                address = value or address
+                step = 2
+
+            elif step == 2:
+                prompt = "Username"
+
+                if username:
+                    prompt += f" [{username!r}]"
+
+                value = reader(prompt + ": ")
+                username = value or username
+                step = 3
+
+            elif step == 3:
+                config = ControllerConfig(
+                    address=address,
+                    username=username,
+                    password=password_reader("Password: "),
+                    product=product,
+                    trusted_ca=trusted_ca,
+                )
+
+                step = 4
+
+            elif step == 4:
+                return _select_tls(
+                    config,
+                    reader,
+                    output,
+                    allow_exceptions=allow_exceptions,
+                )
+
+        except BackToPrevious:
+            if step == first_step:
+                raise
+
+            if step == 4:
+                # Return to the visible username prompt.
+                # Passwords must be entered again.
+                del config
+                step = 2
+            else:
+                step -= 1
+
+            output("Returned to previous input.")
+
+
+def _select_tls(
+    config: ControllerConfig,
+    reader: Callable[[str], str],
+    output: Callable[[str], None],
+    *,
+    allow_exceptions: bool,
+) -> tuple[ControllerConfig, bool]:
     verify = reader(
         "Verify TLS certificates? [Y/n]: "
     ).strip().lower()
 
     if verify in ("", "y", "yes"):
-        return config, False
+        return replace(config, verify_tls=True), False
 
     if verify not in ("n", "no"):
         raise CliInputError("Invalid TLS verification selection.")
@@ -133,6 +237,7 @@ def _config(
 
     return replace(config, verify_tls=False), True
 
+
 def _path(value: str) -> Path:
     try:
         path = Path(value).expanduser().resolve()
@@ -143,20 +248,257 @@ def _path(value: str) -> Path:
         raise CliInputError("Cannot access the selected file path.") from None
 
 
+def _edit_connection(
+    field: str,
+    config: ControllerConfig,
+    tls_authorized: bool,
+    reader: Callable[[str], str],
+    password_reader: Callable[[str], str],
+    output: Callable[[str], None],
+) -> tuple[ControllerConfig, bool]:
+
+    if field == "2":
+        address = _required(reader, "Controller address: ")
+
+        new_config = replace(
+            config,
+            address=address,
+            verify_tls=True,
+        )
+
+        if not config.verify_tls:
+            output(
+                "Previous unverified TLS authorization cleared. "
+                "Edit TLS verification to authorize the new destination."
+            )
+
+        return new_config, False
+
+    if field == "3":
+        return replace(
+            config,
+            username=_required(reader, "Username: "),
+        ), tls_authorized
+
+    if field == "4":
+        return replace(
+            config,
+            password=password_reader("Password: "),
+        ), tls_authorized
+
+    if field == "5":
+        allow_exceptions = exceptions_allowed(
+            os.environ.get(
+                "CCV_ALLOW_INSECURE_TLS_EXCEPTION", "true"
+            )
+        )
+
+        return _select_tls(
+            config,
+            reader,
+            output,
+            allow_exceptions=allow_exceptions,
+        )
+
+    raise CliInputError("Invalid connection parameter.")
+
+
+def _export_paths(
+    reader: Callable[[str], str],
+    trees: tuple[str, ...],
+    previous: dict[str, Path] | None = None,
+) -> dict[str, Path]:
+
+    paths: dict[str, Path] = {}
+    previous = previous or {}
+
+    for tree in trees:
+        default = str(
+            previous.get(tree, Path(tree.lower() + ".json"))
+        )
+
+        choice = reader(
+            f"{tree} output filename [{default}]: "
+        ).strip()
+
+        if choice.lower() == "q":
+            raise OperationCancelled
+
+        paths[tree] = _path(choice or default)
+
+    if len(set(paths.values())) != len(paths):
+        raise CliInputError(
+            "Each selected tree requires a different output file."
+        )
+
+    return paths
+
+
 def _export(
     reader: Callable[[str], str], password_reader: Callable[[str], str],
     output: Callable[[str], None], factory: ConnectionFactory | None, allow_live: bool,
 ) -> None:
-    config, tls_authorized = _config(reader, password_reader, output, source=True)
+    config, tls_authorized = _config(
+        reader, password_reader, output, source=True
+    )
+
     trees = _tree(reader, both=True)
-    paths: dict[str, Path] = {}
-    output("WARNING: Exported JSON may contain sensitive Device credentials. Protect these files.")
-    for tree in trees:
-        default = tree.lower() + ".json"
-        path = _path(reader(f"{tree} output filename [{default}]: ").strip() or default)
-        if path.exists() and not _confirm(reader, f"Replace existing export {path}? [y/N]: "):
+
+    output(
+        "WARNING: Exported JSON may contain "
+        "sensitive Device credentials. Protect these files."
+    )
+
+    paths = _export_paths(reader, trees)
+
+    while True:
+        output("\n===== REVIEW EXPORT PARAMETERS =====")
+
+        product_name = (
+            "APSolute Vision"
+            if config.product == "vision"
+            else "Cyber Controller"
+        )
+
+        output(f"Source product: {product_name}")
+        output(f"Controller: {config.origin}")
+        output(f"Username: {config.username!r}")
+        output("Password: [configured]")
+
+        output(
+            "TLS verification: "
+            + ("Enabled" if config.verify_tls else "Disabled")
+        )
+
+        output("Selected trees: " + ", ".join(trees))
+        output("\nOutput files:")
+
+        for tree in trees:
+            output(f"  {tree}: {paths[tree]}")
+
+        output("\nY. Proceed with export")
+        output("E. Edit parameters")
+        output("N. Cancel operation")
+
+        choice = reader(
+            "Proceed with export? [y/N/e]: "
+        ).strip().lower()
+
+        if choice in ("y", "yes"):
+            break
+
+        if choice != "e":
             raise OperationCancelled
-        paths[tree] = path
+
+        output("\n===== EDIT EXPORT PARAMETERS =====")
+        output("1. Source product")
+        output("2. Controller address")
+        output("3. Username")
+        output("4. Password")
+        output("5. TLS verification")
+        output("6. Selected trees")
+        output("7. Output filenames")
+        output("B. Back to review")
+        output("Q. Cancel operation")
+
+        try:
+            field = reader("Select parameter: ").strip().lower()
+        except BackToPrevious:
+            continue
+
+        if field == "b":
+            continue
+
+        if field == "q":
+            raise OperationCancelled
+
+        try:
+            if field == "1":
+                product = reader(
+                    "Source product: 1 Vision, 2 Cyber Controller: "
+                ).strip()
+
+                if product not in ("1", "2"):
+                    raise CliInputError(
+                        "Invalid source product selection."
+                    )
+
+                new_product = (
+                    "vision"
+                    if product == "1"
+                    else "cyber-controller"
+                )
+
+                if new_product != config.product:
+                    if not config.verify_tls:
+                        output(
+                            "Previous unverified TLS "
+                            "authorization cleared."
+                        )
+
+                    config = replace(
+                        config,
+                        product=new_product,
+                        verify_tls=True,
+                    )
+
+                    tls_authorized = False
+
+            elif field in ("2", "3", "4", "5"):
+                config, tls_authorized = _edit_connection(
+                    field,
+                    config,
+                    tls_authorized,
+                    reader,
+                    password_reader,
+                    output,
+                )
+
+            elif field == "6":
+                new_trees = _tree(reader, both=True)
+
+                new_paths = _export_paths(
+                    reader,
+                    new_trees,
+                    previous=paths,
+                )
+
+                trees = new_trees
+                paths = new_paths
+
+            elif field == "7":
+                paths = _export_paths(
+                    reader,
+                    trees,
+                    previous=paths,
+                )
+
+            else:
+                output("Invalid parameter selection.")
+
+        except BackToPrevious:
+            output("Returned to parameter review.")
+
+        except CliInputError as error:
+            output(f"Invalid input: {error}")
+            output("Previous parameters retained.")
+
+        except (ConfigError, TLSPolicyError):
+            output("Invalid controller or TLS settings.")
+            output("Previous parameters retained.")
+
+        except OSError:
+            output("Cannot access selected file.")
+            output("Previous parameters retained.")
+
+    # Confirm all replacements before any export starts.
+    for path in paths.values():
+        if path.exists() and not _confirm(
+            reader,
+            f"Replace existing export {path}? [y/N]: ",
+        ):
+            raise OperationCancelled
+
     try:
         results = export_objects(
             config, paths, tls_exception_authorized=tls_authorized,
@@ -195,32 +537,197 @@ def _summary(
     output("Automatic rollback is not supported.")
 
 
-def _import(
-    reader: Callable[[str], str], password_reader: Callable[[str], str],
-    output: Callable[[str], None], factory: ConnectionFactory | None, allow_live: bool,
-) -> None:
-    path = _path(_required(reader, "Input JSON filename: "))
+def _choose_import_file(
+    reader: Callable[[str], str],
+    output: Callable[[str], None],
+) -> Path:
+    directory = Path.cwd()
+
+    files = sorted(
+        (
+            path for path in directory.iterdir()
+            if path.suffix.lower() == ".json"
+            and not path.is_symlink()
+            and path.is_file()
+        ),
+        key=lambda path: (path.name.casefold(), path.name),
+    )
+
+    output("\nAvailable JSON files:")
+
+    if files:
+        for index, path in enumerate(files, 1):
+            output(f"{index}. {path.name!r}")
+    else:
+        output("No JSON files found in the current directory.")
+
+    output("Q. Cancel operation")
+
+    choice = _required(
+        reader,
+        "Select file number or enter filename: ",
+    )
+
+    if choice.lower() == "q":
+        raise OperationCancelled
+
+    if choice.isdecimal():
+        selections = {
+            str(index): path
+            for index, path in enumerate(files, 1)
+        }
+
+        if choice not in selections:
+            raise CliInputError("Invalid JSON file selection.")
+
+        return _path(str(selections[choice]))
+
+    return _path(choice)
+
+
+def _read_import(
+    reader: Callable[[str], str],
+    output: Callable[[str], None],
+) -> tuple[Path, dict[str, JsonValue] | None, ImportSummary]:
+    path = _choose_import_file(reader, output)
     source_root: dict[str, JsonValue] | None = None
+
     try:
         summary = inspect_import(path)
     except ImportError as error:
         if error.code != "source_root_required":
             raise
+
         output("This older file requires explicit source-root identification.")
+
         source_root = {
             "id": _required(reader, "Source root ID: "),
             "name": _required(reader, "Source root name: "),
         }
+
         summary = inspect_import(path, source_root=source_root)
-    config, tls_authorized = _config(reader, password_reader, output, source=False)
+
+    return path, source_root, summary
+
+
+def _import(
+    reader: Callable[[str], str], password_reader: Callable[[str], str],
+    output: Callable[[str], None], factory: ConnectionFactory | None, allow_live: bool,
+) -> None:
+    while True:
+        path, source_root, summary = _read_import(
+            reader, output
+        )
+
+        try:
+            config, tls_authorized = _config(
+                reader, password_reader, output, source=False
+            )
+            break
+
+        except BackToPrevious:
+            output("Returned to input file selection.")
+
     tree = _tree(reader)[0]
-    _summary(output, config, tree, path, summary)
-    if not _confirm(reader, "Proceed to destination login/discovery? [y/N]: "):
-        raise OperationCancelled
+
+    while True:
+        output("\n===== REVIEW IMPORT PARAMETERS =====")
+        _summary(output, config, tree, path, summary)
+
+        output(f"Username: {config.username!r}")
+        output("Password: [configured]")
+        output(
+            "TLS verification: "
+            + ("Enabled" if config.verify_tls else "Disabled")
+        )
+
+        output("\nY. Proceed to destination discovery")
+        output("E. Edit parameters")
+        output("N. Cancel operation")
+
+        choice = reader(
+            "Proceed to destination login/discovery? [y/N/e]: "
+        ).strip().lower()
+
+        if choice in ("y", "yes"):
+            break
+
+        if choice != "e":
+            raise OperationCancelled
+
+        output("\n===== EDIT IMPORT PARAMETERS =====")
+        output("1. Input JSON file")
+        output("2. Controller address")
+        output("3. Username")
+        output("4. Password")
+        output("5. TLS verification")
+        output("6. Destination tree")
+        output("B. Back to review")
+        output("Q. Cancel operation")
+
+        try:
+            field = reader("Select parameter: ").strip().lower()
+        except BackToPrevious:
+            continue
+
+        if field == "b":
+            continue
+
+        if field == "q":
+            raise OperationCancelled
+
+        try:
+            if field == "1":
+                path, source_root, summary = _read_import(
+                    reader, output
+                )
+
+            elif field in ("2", "3", "4", "5"):
+                config, tls_authorized = _edit_connection(
+                    field,
+                    config,
+                    tls_authorized,
+                    reader,
+                    password_reader,
+                    output,
+                )
+
+            elif field == "6":
+                tree = _tree(reader)[0]
+
+            else:
+                output("Invalid parameter selection.")
+
+        except BackToPrevious:
+            output("Returned to parameter review.")
+
+        except CliInputError as error:
+            output(f"Invalid input: {error}")
+            output("Previous parameter retained.")
+
+        except (ConfigError, TLSPolicyError):
+            output("Invalid controller or TLS settings.")
+            output("Previous parameter retained.")
+
+        except ImportError as error:
+            output(
+                f"Invalid input file: {error.code} at {error.step}."
+            )
+            output("Previous input file retained.")
+
+        except OSError:
+            output("Cannot access selected file.")
+            output("Previous parameter retained.")
 
     def confirm_destination(actual: ImportSummary) -> bool:
         _summary(output, config, tree, path, actual)
-        return _confirm(reader, "Create objects under this destination root? [y/N]: ")
+        try:
+            return _confirm(
+                reader,
+                "Create objects under this destination root? [y/N]: ",
+            )
+        except (BackToPrevious, OperationCancelled):
+            return False
 
     try:
         result = import_objects(
@@ -250,6 +757,57 @@ def _import(
         output("  Local API session cleanup failed.")
 
 
+def _prepare_uploaded_file(
+    filename: str,
+    directory: Path,
+    stream,
+) -> Path:
+    """Copy an uploaded file without replacing existing data."""
+    import shutil
+    import tempfile
+
+    if (
+        not filename
+        or filename != filename.strip()
+        or filename.startswith(".")
+        or "/" in filename
+        or chr(92) in filename
+        or not filename.isprintable()
+        or not filename.lower().endswith(".json")
+    ):
+        raise CliInputError("Invalid JSON filename.")
+
+    destination = directory / filename
+
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=".ccv-incoming-",
+        dir=directory,
+    )
+
+    temporary = Path(temporary_name)
+
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            shutil.copyfileobj(stream, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        # Publish the complete file without overwriting an
+        # existing file, directory or symbolic link.
+        os.link(temporary, destination)
+
+    except FileExistsError:
+        raise CliInputError(
+            "Destination file already exists. "
+            "Use a different filename."
+        ) from None
+
+    finally:
+        temporary.unlink(missing_ok=True)
+
+    return destination
+
+
 def main(
     argv: Sequence[str] | None = None, *,
     input_fn: Callable[[str], str] | None = None,
@@ -258,16 +816,59 @@ def main(
     connection_factory: ConnectionFactory | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description="CCV Core - Interactive configuration export/import.")
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+
+    modes.add_argument(
         "--allow-live", action="store_true",
-        help="Enable live dispatch only after separate authorization; does not grant permission.",
+        help="Enable live dispatch with operation confirmation.",
     )
+
+    modes.add_argument(
+        "--interactive-live", action="store_true",
+        help="Request explicit live authorization for each operation.",
+    )
+    modes.add_argument(
+        "--prepare-file",
+        metavar="FILENAME",
+        help="Prepare an uploaded JSON file from standard input.",
+    )
+
     args = parser.parse_args(argv)
     reader = input if input_fn is None else input_fn
     password_reader = _hidden_password if password_fn is None else password_fn
     output = print if output_fn is None else output_fn
-    if not args.allow_live and connection_factory is None:
-        output("Live API dispatch disabled. --allow-live requires separate authorization.")
+
+    if args.prepare_file is not None:
+        import sys
+
+        try:
+            destination = _prepare_uploaded_file(
+                args.prepare_file,
+                Path.cwd(),
+                sys.stdin.buffer,
+            )
+        except CliInputError as error:
+            output(f"File preparation failed: {error}")
+            return 1
+        except OSError:
+            output(
+                "File preparation failed. "
+                "Check runtime storage and destination."
+            )
+            return 1
+
+        output(f"Prepared JSON file: {destination.name!r}")
+        return 0
+    if args.interactive_live:
+        output(
+            "Interactive mode. Live operations require "
+            "explicit authorization."
+        )
+    elif not args.allow_live and connection_factory is None:
+        output(
+            "Live API dispatch disabled. "
+            "--allow-live requires separate authorization."
+        )
     while True:
         try:
             output(MENU)
@@ -279,8 +880,43 @@ def main(
                 output("Not implemented. No network requests or file changes performed.")
             elif choice in ("1", "2"):
                 try:
-                    operation = _export if choice == "1" else _import
-                    operation(reader, password_reader, output, connection_factory, args.allow_live)
+                    live_authorized = args.allow_live
+
+                    if args.interactive_live:
+                        output(
+                            "This operation requires live "
+                            "controller access."
+                        )
+
+                        if not _confirm(
+                            reader,
+                            "Authorize live API access for this operation? [y/N]: ",
+                        ):
+                            raise OperationCancelled
+
+                        live_authorized = True
+
+                    operation = (
+                        _export if choice == "1" else _import
+                    )
+
+                    output(
+                        "Navigation: :back, :cancel "
+                        "(visible input prompts only)."
+                    )
+
+                    operation(
+                        _navigation_reader(reader),
+                        password_reader,
+                        output,
+                        connection_factory,
+                        live_authorized,
+                    )
+                except BackToPrevious:
+                    output(
+                        "Returned to main menu "
+                        "before new writes were requested."
+                    )
                 except OperationCancelled:
                     output("Operation cancelled before new writes were requested.")
                 except CliInputError as error:
@@ -337,6 +973,51 @@ def _configure_terminal() -> None:
     atexit.register(restore_terminal)
 
 
+def _configure_line_editing() -> None:
+    """Enable visible-input editing without storing history."""
+    import sys
+
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        return
+
+    try:
+        import readline
+    except ImportError:
+        print(
+            "Advanced cursor editing is unavailable "
+            "in this Python runtime."
+        )
+        return
+
+    readline.set_auto_history(False)
+
+    backend = getattr(readline, "backend", None)
+
+    if backend == "editline":
+        # Keep the platform's existing key bindings.
+        return
+
+    readline.parse_and_bind("set editing-mode emacs")
+
+    for binding in (
+        r'"\C-h": backward-delete-char',
+        r'"\C-?": backward-delete-char',
+        r'"\e[D": backward-char',
+        r'"\e[C": forward-char',
+        r'"\eOD": backward-char',
+        r'"\eOC": forward-char',
+        r'"\e[H": beginning-of-line',
+        r'"\e[F": end-of-line',
+        r'"\eOH": beginning-of-line',
+        r'"\eOF": end-of-line',
+        r'"\e[1~": beginning-of-line',
+        r'"\e[4~": end-of-line',
+        r'"\e[3~": delete-char',
+    ):
+        readline.parse_and_bind(binding)
+
+
 if __name__ == "__main__":
     _configure_terminal()
+    _configure_line_editing()
     raise SystemExit(main())

@@ -11,7 +11,9 @@ from offline_support import OfflineTestCase
 from test_http_backend import MemoryConnection, MemoryResponse
 from test_legacy_object_exports import TREE, device, site
 
-from cc_vision_import.ccv import MENU, main
+from cc_vision_import.ccv import (
+    MENU, CliInputError, main, _prepare_uploaded_file,
+)
 from cc_vision_import.client import ApiClient, ClientError
 from cc_vision_import.config import ControllerConfig
 from cc_vision_import.files import load_json, save_json
@@ -101,6 +103,7 @@ class LegacyCliTests(OfflineTestCase):
         values.append(str(self.other_output if tree == "2" else self.output_path))
         if tree == "3":
             values.append(str(self.other_output))
+        values.append("yes")
         return values
 
     def import_inputs(self, tree="1", *, initial="yes", final="yes", verify="",
@@ -113,6 +116,204 @@ class LegacyCliTests(OfflineTestCase):
             values.append(authorize)
         values.extend([tree, initial, final])
         return values
+
+    def test_prepare_uploaded_file_preserves_exact_bytes(self):
+        payload = b'{"sites": [], "devices": []}'
+
+        destination = _prepare_uploaded_file(
+            "uploaded.json",
+            self.directory,
+            io.BytesIO(payload),
+        )
+
+        self.assertEqual(
+            destination.read_bytes(), payload
+        )
+
+        self.assertEqual(
+            destination.name, "uploaded.json"
+        )
+
+    def test_prepare_uploaded_file_never_overwrites(self):
+        destination = self.directory / "existing.json"
+        destination.write_bytes(b"original")
+
+        with self.assertRaises(CliInputError):
+            _prepare_uploaded_file(
+                destination.name,
+                self.directory,
+                io.BytesIO(b"replacement"),
+            )
+
+        self.assertEqual(
+            destination.read_bytes(), b"original"
+        )
+
+        self.assertEqual(
+            list(self.directory.glob(".ccv-incoming-*")),
+            [],
+        )
+
+    def test_prepare_uploaded_file_rejects_unsafe_names(self):
+        for filename in (
+            "../outside.json",
+            "/outside.json",
+            "folder/file.json",
+            "folder" + chr(92) + "file.json",
+            ".hidden.json",
+            "file.txt",
+            "",
+            " file.json",
+            "file" + chr(10) + ".json",
+        ):
+            with self.subTest(filename=filename):
+                with self.assertRaises(CliInputError):
+                    _prepare_uploaded_file(
+                        filename,
+                        self.directory,
+                        io.BytesIO(b"{}"),
+                    )
+
+    def test_prepare_uploaded_file_cleans_partial_copy(self):
+        broken_stream = Mock()
+        broken_stream.read.side_effect = OSError(
+            "synthetic input failure"
+        )
+
+        with self.assertRaises(OSError):
+            _prepare_uploaded_file(
+                "partial.json",
+                self.directory,
+                broken_stream,
+            )
+
+        self.assertFalse(
+            (self.directory / "partial.json").exists()
+        )
+
+        self.assertEqual(
+            list(self.directory.glob(".ccv-incoming-*")),
+            [],
+        )
+
+    def test_prepare_uploaded_file_allows_spaces_in_name(self):
+        destination = _prepare_uploaded_file(
+            "configuration backup.json",
+            self.directory,
+            io.BytesIO(b"{}"),
+        )
+
+        self.assertEqual(
+            destination.name, "configuration backup.json"
+        )
+
+
+    def test_navigation_cancel_before_credentials(self):
+        output = self.run_menu([
+            "1", "1", ":cancel",
+        ])
+
+        self.exporter.assert_not_called()
+        self.password.assert_not_called()
+        self.assertIn("cancelled", output)
+
+    def test_navigation_back_to_controller_address(self):
+        inputs = [
+            "1", "1",
+            "original.example.invalid",
+            ":back",
+            "replacement.example.invalid",
+            "synthetic-operator",
+            "", "1",
+            str(self.output_path),
+            "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.exporter.assert_called_once()
+
+        self.assertEqual(
+            self.exporter.call_args.args[0].address,
+            "replacement.example.invalid",
+        )
+
+    def test_navigation_back_from_tls_reenters_password(self):
+        inputs = [
+            "1", "1",
+            "source.example.invalid",
+            "original-operator",
+            ":back",
+            "replacement-operator",
+            "", "1",
+            str(self.output_path),
+            "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.assertEqual(self.password.call_count, 2)
+
+        self.assertEqual(
+            self.exporter.call_args.args[0].username,
+            "replacement-operator",
+        )
+
+    def test_navigation_import_back_to_file_selection(self):
+        alternative = self.directory / "alternative.json"
+        save_json(alternative, self.data)
+
+        inputs = [
+            "2",
+            str(self.input_path),
+            ":back",
+            str(alternative),
+            "destination.example.invalid",
+            "synthetic-operator",
+            "", "2", "y", "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.assertEqual(
+            self.importer.call_args.args[1],
+            alternative,
+        )
+
+    def test_navigation_back_from_import_parameter_edit(self):
+        inputs = self.import_inputs()[:-2] + [
+            "e", "2", ":back", "y", "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.assertEqual(
+            self.importer.call_args.args[0].address,
+            "destination.example.invalid",
+        )
+
+    def test_navigation_cancel_at_destination_confirmation(self):
+        output = self.run_menu(
+            self.import_inputs(final=":cancel")
+        )
+
+        self.assertIn(
+            "Import cancelled before object writes",
+            output,
+        )
+
+    def test_navigation_back_from_export_parameter_edit(self):
+        inputs = self.export_inputs()[:-1] + [
+            "e", "7", ":back", "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.assertEqual(
+            self.exporter.call_args.args[1],
+            {"Physical": self.output_path},
+        )
+
 
     def test_exact_main_menu_and_exit(self):
         expected = (
@@ -130,6 +331,116 @@ class LegacyCliTests(OfflineTestCase):
         self.assertIn("Goodbye.", output)
         self.exporter.assert_not_called()
         self.importer.assert_not_called()
+
+    def test_export_review_cancel_without_dispatch(self):
+        inputs = self.export_inputs()[:-1] + ["n"]
+
+        output = self.run_menu(inputs)
+
+        self.exporter.assert_not_called()
+        self.assertIn("cancelled", output)
+
+    def test_export_review_edit_source_product(self):
+        inputs = self.export_inputs()[:-1] + [
+            "e", "1", "2", "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.exporter.assert_called_once()
+        self.assertEqual(
+            self.exporter.call_args.args[0].product,
+            "cyber-controller",
+        )
+
+    def test_export_review_edit_controller_address(self):
+        inputs = self.export_inputs()[:-1] + [
+            "e", "2", "replacement.example.invalid", "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.assertEqual(
+            self.exporter.call_args.args[0].address,
+            "replacement.example.invalid",
+        )
+
+    def test_export_review_edit_address_clears_tls(self):
+        inputs = self.export_inputs(
+            verify="n", authorize="yes"
+        )[:-1] + [
+            "e", "2", "replacement.example.invalid", "y",
+        ]
+
+        with patch.dict("os.environ", {
+            "CCV_ALLOW_INSECURE_TLS_EXCEPTION": "true",
+        }):
+            self.run_menu(inputs)
+
+        self.assertTrue(
+            self.exporter.call_args.args[0].verify_tls
+        )
+
+        self.assertFalse(
+            self.exporter.call_args.kwargs[
+                "tls_exception_authorized"
+            ]
+        )
+
+    def test_export_review_edit_output_filename(self):
+        alternative = self.directory / "alternative.json"
+
+        inputs = self.export_inputs()[:-1] + [
+            "e", "7", str(alternative), "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.assertEqual(
+            self.exporter.call_args.args[1],
+            {"Physical": alternative},
+        )
+
+    def test_export_review_edit_selected_trees(self):
+        inputs = self.export_inputs()[:-1] + [
+            "e", "6", "3", "",
+            str(self.other_output), "y",
+        ]
+
+        self.run_menu(inputs)
+
+        self.exporter.assert_called_once()
+
+        self.assertEqual(
+            self.exporter.call_args.args[1],
+            {
+                "Physical": self.output_path,
+                "Organization": self.other_output,
+            },
+        )
+
+    def test_export_duplicate_output_paths_are_rejected(self):
+        inputs = self.export_inputs("3")[:-1]
+        inputs[-1] = str(self.output_path)
+
+        output = self.run_menu(inputs)
+
+        self.exporter.assert_not_called()
+        self.assertIn(
+            "Each selected tree requires a different output file",
+            output,
+        )
+
+    def test_export_edit_cancel_without_dispatch(self):
+        inputs = self.export_inputs()[:-1] + [
+            "e", "q",
+        ]
+
+        output = self.run_menu(inputs)
+
+        self.exporter.assert_not_called()
+        self.assertIn("cancelled", output)
+
 
     def test_export_physical_dispatch_runtime_config_and_hidden_password(self):
         output = self.run_menu(self.export_inputs())
@@ -165,7 +476,7 @@ class LegacyCliTests(OfflineTestCase):
 
     def test_export_filename_default_and_sensitive_warning(self):
         inputs = self.export_inputs()
-        inputs[-1] = ""
+        inputs[-2] = ""
         with patch("cc_vision_import.ccv.Path.exists", return_value=False):
             output = self.run_menu(inputs)
         self.assertEqual(self.exporter.call_args.args[1]["Physical"].name, "physical.json")
@@ -312,7 +623,7 @@ class LegacyCliTests(OfflineTestCase):
 
     def test_unimplemented_options_have_no_operations_or_file_changes(self):
         before = self.input_path.read_bytes()
-        with patch("cc_vision_import.ccv.prompt_config") as config:
+        with patch("cc_vision_import.ccv._config") as config:
             output = self.run_menu(["3", "4", "5", "6", "7"])
         config.assert_not_called()
         self.exporter.assert_not_called()
@@ -320,6 +631,100 @@ class LegacyCliTests(OfflineTestCase):
         self.assertEqual(self.input_path.read_bytes(), before)
         self.assertEqual(list(self.directory.iterdir()), [self.input_path])
         self.assertEqual(output.count("No network requests or file changes performed"), 5)
+
+    def test_import_numeric_file_selection(self):
+        inputs = self.import_inputs()
+        inputs[1] = "1"
+
+        with patch(
+            "cc_vision_import.ccv.Path.cwd",
+            return_value=self.directory,
+        ):
+            output = self.run_menu(inputs)
+
+        self.importer.assert_called_once()
+        self.assertEqual(
+            self.importer.call_args.args[1],
+            self.input_path,
+        )
+        self.assertIn("Available JSON files", output)
+
+    def test_import_edit_controller_address(self):
+        inputs = self.import_inputs()[:-2] + [
+            "e", "2", "replacement.example.invalid",
+            "y", "y",
+        ]
+
+        self.run_menu(inputs)
+
+        config = self.importer.call_args.args[0]
+
+        self.assertEqual(
+            config.address, "replacement.example.invalid"
+        )
+
+    def test_import_edit_address_clears_tls_authorization(self):
+        inputs = self.import_inputs(
+            verify="n", authorize="yes"
+        )[:-2] + [
+            "e", "2", "replacement.example.invalid",
+            "y", "y",
+        ]
+
+        with patch.dict("os.environ", {
+            "CCV_ALLOW_INSECURE_TLS_EXCEPTION": "true",
+        }):
+            output = self.run_menu(inputs)
+
+        config = self.importer.call_args.args[0]
+
+        self.assertTrue(config.verify_tls)
+        self.assertFalse(
+            self.importer.call_args.kwargs[
+                "tls_exception_authorized"
+            ]
+        )
+        self.assertIn(
+            "Previous unverified TLS authorization cleared",
+            output,
+        )
+
+    def test_import_edit_input_file(self):
+        alternative = self.directory / "alternative.json"
+        changed = copy.deepcopy(self.data)
+        changed["devices"] = []
+        save_json(alternative, changed)
+
+        inputs = self.import_inputs()[:-2] + [
+            "e", "1", str(alternative), "y", "y",
+        ]
+
+        output = self.run_menu(inputs)
+
+        self.assertEqual(
+            self.importer.call_args.args[1],
+            alternative,
+        )
+        self.assertIn("Sites=1, Devices=0", output)
+
+    def test_import_edit_back_to_review(self):
+        inputs = self.import_inputs()[:-2] + [
+            "e", "b", "y", "y",
+        ]
+
+        self.run_menu(inputs)
+        self.importer.assert_called_once()
+
+    def test_import_edit_cancel_without_dispatch(self):
+        inputs = self.import_inputs()[:-2] + [
+            "e", "q",
+        ]
+
+        output = self.run_menu(inputs)
+
+        self.importer.assert_not_called()
+        self.assertIn("cancelled", output)
+
 
     def test_import_dispatch_and_actual_destination_confirmation_summary(self):
         output = self.run_menu(self.import_inputs())
@@ -393,7 +798,7 @@ class LegacyCliTests(OfflineTestCase):
             ["2", ""],
             ["1", "invalid-product"],
             ["1", "1", "http://invalid.example.invalid", "operator"],
-            [*self.export_inputs()[:-2], "invalid-tree"],
+            [*self.export_inputs()[:-3], "invalid-tree"],
         ):
             with self.subTest(inputs=inputs):
                 output = self.run_menu(inputs)
@@ -452,6 +857,108 @@ class LegacyCliTests(OfflineTestCase):
         output = self.run_menu(["1", KeyboardInterrupt()])
         self.assertIn("Cancelled; exiting", output)
         self.exporter.assert_not_called()
+
+    def test_interactive_live_export_requires_authorization(self):
+        inputs = ["1", "y"] + self.export_inputs()[1:]
+
+        self.run_menu(
+            inputs,
+            argv=["--interactive-live"],
+        )
+
+        self.exporter.assert_called_once()
+        self.assertTrue(
+            self.exporter.call_args.kwargs["allow_live"]
+        )
+
+    def test_interactive_live_import_requires_authorization(self):
+        inputs = ["2", "y"] + self.import_inputs()[1:]
+
+        self.run_menu(
+            inputs,
+            argv=["--interactive-live"],
+        )
+
+        self.importer.assert_called_once()
+        self.assertTrue(
+            self.importer.call_args.kwargs["allow_live"]
+        )
+
+    def test_interactive_live_decline_has_no_dispatch(self):
+        for choice in ("1", "2"):
+            with self.subTest(choice=choice):
+                output = self.run_menu(
+                    [choice, ""],
+                    argv=["--interactive-live"],
+                )
+
+                self.assertIn("cancelled", output)
+                self.exporter.assert_not_called()
+                self.importer.assert_not_called()
+                self.password.assert_not_called()
+
+    def test_interactive_live_consent_is_not_reused(self):
+        inputs = (
+            ["1", "y"]
+            + self.export_inputs()[1:]
+            + ["1", "n"]
+        )
+
+        output = self.run_menu(
+            inputs,
+            argv=["--interactive-live"],
+        )
+
+        self.exporter.assert_called_once()
+
+        self.assertEqual(
+            output.count(
+                "This operation requires live controller access."
+            ),
+            2,
+        )
+
+    def test_interactive_live_tls_admin_lock_is_preserved(self):
+        with patch.dict("os.environ", {
+            "CCV_ALLOW_INSECURE_TLS_EXCEPTION": "false",
+            "CCV_TRUSTED_CA": "",
+        }):
+            output = self.run_menu(
+                [
+                    "1", "y", "1",
+                    "source.example.invalid",
+                    "synthetic-operator",
+                    "n",
+                ],
+                argv=["--interactive-live"],
+            )
+
+        self.assertIn(
+            "prohibits insecure TLS exceptions",
+            output,
+        )
+        self.exporter.assert_not_called()
+
+    def test_interactive_live_declined_tls_has_no_dispatch(self):
+        inputs = (
+            ["1", "y"]
+            + self.export_inputs(
+                verify="n",
+                authorize="no",
+            )[1:6]
+        )
+
+        with patch.dict("os.environ", {
+            "CCV_ALLOW_INSECURE_TLS_EXCEPTION": "true",
+            "CCV_TRUSTED_CA": "",
+        }):
+            self.run_menu(
+                inputs,
+                argv=["--interactive-live"],
+            )
+
+        self.exporter.assert_not_called()
+
 
     def test_live_dispatch_is_disabled_by_default_and_explicit_flag_is_forwarded(self):
         output = self.run_menu(["8"])

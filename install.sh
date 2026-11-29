@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 
-VERSION="0.3.0"
+VERSION="0.4.0"
 IMAGE="ccv-core:${VERSION}"
 BASE_IMAGE="python:3.13-slim"
 
@@ -105,6 +105,7 @@ esac
 
 RUNTIME_PARENT="$(dirname "$APP_DIR")/ccv-runtime"
 DEFAULT_DATA="${RUNTIME_PARENT}/core"
+INCOMING_DIR="${RUNTIME_PARENT}/incoming"
 
 [[ ! -L "$RUNTIME_PARENT" && ! -L "$DEFAULT_DATA" ]] \
     || fail "Symbolic links in default runtime path are unsupported."
@@ -142,6 +143,23 @@ else
 
     info "Runtime directory will be created during deployment."
 fi
+
+# Validate protected upload storage before any changes.
+for directory in "$RUNTIME_PARENT" "$INCOMING_DIR"; do
+    [[ ! -L "$directory" ]] \
+        || fail "Symbolic links in incoming storage are unsupported."
+
+    if [[ -e "$directory" ]]; then
+        [[ -d "$directory" ]] \
+            || fail "Incoming storage path is not a directory."
+
+        [[ "$(stat -c '%u:%g:%a' -- "$directory")" == "0:0:700" ]] \
+            || fail "Incoming storage requires root:root and mode 700."
+    else
+        [[ "$EUID" -eq 0 ]] \
+            || fail "Authorized administrator required to prepare incoming storage."
+    fi
+done
 
 # 3. Image preparation.
 
@@ -223,6 +241,20 @@ fi
 
 ok "Protected runtime directory ready"
 
+# Create only the dedicated protected incoming directory.
+if [[ ! -d "$RUNTIME_PARENT" ]]; then
+    mkdir -m 700 -- "$RUNTIME_PARENT"
+fi
+
+if [[ ! -d "$INCOMING_DIR" ]]; then
+    mkdir -m 700 -- "$INCOMING_DIR"
+fi
+
+[[ "$(stat -c '%u:%g:%a' -- "$INCOMING_DIR")" == "0:0:700" ]] \
+    || fail "Incoming directory validation failed."
+
+ok "Protected incoming directory ready"
+
 # 5. Offline runtime smoke test.
 
 info "Validating isolated container runtime."
@@ -274,6 +306,7 @@ printf 'Version:  %s\n' "$VERSION"
 printf 'Image:    %s\n' "$IMAGE"
 printf 'Revision: %s\n' "$REVISION"
 printf 'Data:     %s\n' "$DATA_DIR"
-printf 'Mode:     Offline qualification\n'
+printf 'Incoming: %s\n' "$INCOMING_DIR"
+printf 'Mode:     Interactive; --offline available\n'
 printf '\nStart CCV Core:\n\n'
 printf '  ./ccv-core.sh\n\n'

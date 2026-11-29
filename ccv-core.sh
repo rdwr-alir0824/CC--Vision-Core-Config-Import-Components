@@ -8,12 +8,17 @@ fail() {
     exit 1
 }
 
-# Offline execution remains the default.
+# Standard startup uses operation-scoped live consent.
 NETWORK_MODE="none"
 LIVE_MODE=false
+APP_ARGS=("$@")
+PREPARE_FILE=""
 
 case "$#" in
     0)
+        NETWORK_MODE="bridge"
+        LIVE_MODE=true
+        APP_ARGS=(--interactive-live)
         ;;
     1)
         case "$1" in
@@ -23,10 +28,22 @@ case "$#" in
                 NETWORK_MODE="bridge"
                 LIVE_MODE=true
                 ;;
+            --offline)
+                APP_ARGS=()
+                ;;
             *)
                 fail "Unsupported argument: $1"
                 ;;
         esac
+        ;;
+    2)
+        [[ "$1" == "--prepare-file" ]] \
+            || fail "Unsupported arguments."
+
+        PREPARE_FILE="$2"
+
+        [[ -n "$PREPARE_FILE" ]] \
+            || fail "JSON filename is required."
         ;;
     *)
         fail "Unsupported arguments."
@@ -50,7 +67,7 @@ export DOCKER_HOST="unix:///var/run/docker.sock"
 docker info >/dev/null 2>&1 \
     || fail "Cannot access the Docker daemon."
 
-export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.3.0}"
+export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.4.0}"
 
 DATA_DIR="${CCV_CORE_DATA_DIR:-../ccv-runtime/core}"
 
@@ -71,7 +88,15 @@ DATA_ATTRIBUTES="$(stat -c '%u:%g:%a' -- "$DATA_DIR")"
     || fail "Runtime directory requires ownership 10001:10001 and mode 700."
 
 export CCV_CORE_DATA_DIR="$DATA_DIR"
-export CCV_ALLOW_INSECURE_TLS_EXCEPTION="${CCV_ALLOW_INSECURE_TLS_EXCEPTION:-false}"
+# Permit explicit TLS exceptions in live mode unless
+# the deployment administrator has disabled them.
+TLS_EXCEPTION_DEFAULT=false
+
+if [[ "$LIVE_MODE" == true ]]; then
+    TLS_EXCEPTION_DEFAULT=true
+fi
+
+export CCV_ALLOW_INSECURE_TLS_EXCEPTION="${CCV_ALLOW_INSECURE_TLS_EXCEPTION:-$TLS_EXCEPTION_DEFAULT}"
 # Custom CA files are supplied by the deployment administrator.
 # Never modify the appliance certificate store.
 if [[ "$LIVE_MODE" == true && -n "${CCV_TRUSTED_CA:-}" ]]; then
@@ -138,6 +163,60 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
     exec "${DOCKER_RUN[@]}" --network none "$CCV_CORE_IMAGE" "$@"
 fi
 
+# Prepare only an explicitly selected file from protected
+# incoming storage. Do not modify the uploaded original.
+if [[ -n "$PREPARE_FILE" ]]; then
+    [[ "$EUID" -eq 0 ]] \
+        || fail "Authorized administrator required for file preparation."
+
+    [[ "${PREPARE_FILE,,}" == *.json ]] \
+        || fail "A JSON filename is required."
+
+    [[ "$PREPARE_FILE" != */* &&
+       "$PREPARE_FILE" != *\\* &&
+       "$PREPARE_FILE" != .* &&
+       "$PREPARE_FILE" != *[[:cntrl:]]* ]] \
+        || fail "Use a filename, not a path."
+
+    RUNTIME_PARENT="$(dirname "$APP_DIR")/ccv-runtime"
+    INCOMING_DIR="$RUNTIME_PARENT/incoming"
+
+    for directory in "$RUNTIME_PARENT" "$INCOMING_DIR"; do
+        [[ -d "$directory" && ! -L "$directory" ]] \
+            || fail "Protected incoming directory is unavailable."
+
+        [[ "$(stat -c '%u:%g:%a' -- "$directory")" == "0:0:700" ]] \
+            || fail "Incoming storage requires root:root and mode 700."
+    done
+
+    SOURCE_FILE="$INCOMING_DIR/$PREPARE_FILE"
+
+    [[ -f "$SOURCE_FILE" && ! -L "$SOURCE_FILE" ]] \
+        || fail "Uploaded file is missing or is not a regular file."
+
+    [[ "$(stat -c '%u:%h' -- "$SOURCE_FILE")" == "0:1" ]] \
+        || fail "Uploaded file must be root-owned without additional hard links."
+
+    SOURCE_MODE="$(stat -c '%a' -- "$SOURCE_FILE")"
+
+    (( (8#$SOURCE_MODE & 022) == 0 )) \
+        || fail "Uploaded file must not be writable by group or others."
+
+    printf '[INFO] Preparing uploaded JSON file: %s\n' "$PREPARE_FILE"
+
+    "${DOCKER_RUN[@]}" \
+        --network none \
+        -i \
+        "$CCV_CORE_IMAGE" \
+        "--prepare-file=$PREPARE_FILE" \
+        < "$SOURCE_FILE" \
+        || fail "JSON file preparation failed."
+
+    printf '[ OK ] File available in CCV Core runtime storage.\n'
+    printf '[INFO] Original uploaded file preserved.\n'
+    exit 0
+fi
+
 [[ -t 0 && -t 1 ]] \
     || fail "An interactive terminal is required."
 
@@ -171,4 +250,4 @@ esac
 
 DOCKER_RUN+=(--env CCV_TERMINAL_ERASE)
 
-exec "${DOCKER_RUN[@]}" --network "$NETWORK_MODE" -it "$CCV_CORE_IMAGE" "$@"
+exec "${DOCKER_RUN[@]}" --network "$NETWORK_MODE" -it "$CCV_CORE_IMAGE" "${APP_ARGS[@]}"
