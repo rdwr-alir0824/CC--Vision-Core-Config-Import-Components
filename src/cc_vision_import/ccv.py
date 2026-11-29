@@ -300,5 +300,43 @@ def main(
             return 0
 
 
+def _configure_terminal() -> None:
+    """Match the container erase key to the launching terminal."""
+    import atexit
+    import os
+    import sys
+
+    erase = os.environ.get("CCV_TERMINAL_ERASE", "")
+
+    if erase not in ("8", "127") or not sys.stdin.isatty():
+        return
+
+    try:
+        import termios
+    except ImportError:
+        return
+
+    fd = sys.stdin.fileno()
+
+    try:
+        original = termios.tcgetattr(fd)
+        settings = list(original)
+        settings[6] = list(original[6])
+        settings[6][termios.VERASE] = bytes([int(erase)])
+
+        termios.tcsetattr(fd, termios.TCSANOW, settings)
+    except (OSError, termios.error):
+        raise SystemExit("CCV Core: Cannot configure interactive terminal.")
+
+    def restore_terminal():
+        try:
+            termios.tcsetattr(fd, termios.TCSANOW, original)
+        except (OSError, termios.error):
+            pass
+
+    atexit.register(restore_terminal)
+
+
 if __name__ == "__main__":
+    _configure_terminal()
     raise SystemExit(main())

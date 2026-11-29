@@ -50,7 +50,7 @@ export DOCKER_HOST="unix:///var/run/docker.sock"
 docker info >/dev/null 2>&1 \
     || fail "Cannot access the Docker daemon."
 
-export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.2.0}"
+export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.3.0}"
 
 DATA_DIR="${CCV_CORE_DATA_DIR:-../ccv-runtime/core}"
 
@@ -154,5 +154,21 @@ if [[ -n "$CA_FILE" ]]; then
 
     printf '[ OK ] Custom CA certificate bundle loaded.\n'
 fi
+
+# Detect the existing host terminal setting without changing it.
+export CCV_TERMINAL_ERASE=""
+
+TTY_SETTINGS="$(LC_ALL=C stty -a 2>/dev/null || true)"
+
+case "$TTY_SETTINGS" in
+    *"erase = ^H;"*)
+        export CCV_TERMINAL_ERASE="8"
+        ;;
+    *"erase = ^?;"*)
+        export CCV_TERMINAL_ERASE="127"
+        ;;
+esac
+
+DOCKER_RUN+=(--env CCV_TERMINAL_ERASE)
 
 exec "${DOCKER_RUN[@]}" --network "$NETWORK_MODE" -it "$CCV_CORE_IMAGE" "$@"
