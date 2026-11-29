@@ -51,7 +51,9 @@ def build_payload(record):
     if not isinstance(record, dict):
         raise LdapError("Invalid LDAP permission object.")
 
-    locking = record.get("requireDeviceLock")
+    # Legacy exports may omit this field.
+    # Preserve the original uploader's default.
+    locking = record.get("requireDeviceLock", True)
 
     if type(locking) is not bool:
         raise LdapError("Missing or invalid Device locking setting.")

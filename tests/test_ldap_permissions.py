@@ -165,13 +165,40 @@ class LdapPermissionTests(unittest.TestCase):
                 deepcopy(self.record),
             ])
 
-    def test_missing_locking_setting_is_rejected(self):
+    def test_missing_locking_setting_defaults_to_true(self):
         del self.record["requireDeviceLock"]
 
         save_json(self.path, [self.record])
 
-        with self.assertRaises(LdapError):
-            import_permissions(None, self.path)
+        self.client.get.side_effect = [
+            [],
+            [self.record],
+        ]
+
+        result = import_permissions(
+            None,
+            self.path,
+            confirm=lambda plan: True,
+        )
+
+        self.assertEqual(result[0].status, "SUCCESS")
+
+        payload = self.client.post.call_args.args[1]
+
+        self.assertIs(payload["requireDeviceLock"], True)
+
+        self.assertNotIn(
+            "requireDeviceLock",
+            load_json(self.path)[0],
+        )
+
+    def test_invalid_explicit_locking_setting_is_rejected(self):
+        for value in (None, "true", 1, []):
+            with self.subTest(value=value):
+                self.record["requireDeviceLock"] = value
+
+                with self.assertRaises(LdapError):
+                    build_payload(self.record)
 
         self.factory.assert_not_called()
 
