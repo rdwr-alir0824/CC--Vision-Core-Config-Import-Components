@@ -67,7 +67,7 @@ export DOCKER_HOST="unix:///var/run/docker.sock"
 docker info >/dev/null 2>&1 \
     || fail "Cannot access the Docker daemon."
 
-export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.4.0}"
+export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.4.1}"
 
 DATA_DIR="${CCV_CORE_DATA_DIR:-../ccv-runtime/core}"
 
@@ -178,16 +178,25 @@ if [[ -n "$PREPARE_FILE" ]]; then
        "$PREPARE_FILE" != *[[:cntrl:]]* ]] \
         || fail "Use a filename, not a path."
 
-    RUNTIME_PARENT="$(dirname "$APP_DIR")/ccv-runtime"
-    INCOMING_DIR="$RUNTIME_PARENT/incoming"
+    UPLOAD_PARENT="$(dirname "$APP_DIR")"
+    INCOMING_DIR="$UPLOAD_PARENT/ccv-core-incoming"
 
-    for directory in "$RUNTIME_PARENT" "$INCOMING_DIR"; do
-        [[ -d "$directory" && ! -L "$directory" ]] \
-            || fail "Protected incoming directory is unavailable."
+    [[ -d "$UPLOAD_PARENT" && ! -L "$UPLOAD_PARENT" ]] \
+        || fail "Incoming storage parent is unavailable."
 
-        [[ "$(stat -c '%u:%g:%a' -- "$directory")" == "0:0:700" ]] \
-            || fail "Incoming storage requires root:root and mode 700."
-    done
+    [[ "$(stat -c '%u' -- "$UPLOAD_PARENT")" == "0" ]] \
+        || fail "Incoming storage parent must be root-owned."
+
+    UPLOAD_PARENT_MODE="$(stat -c '%a' -- "$UPLOAD_PARENT")"
+
+    (( (8#$UPLOAD_PARENT_MODE & 022) == 0 )) \
+        || fail "Incoming storage parent must not be writable by group or others."
+
+    [[ -d "$INCOMING_DIR" && ! -L "$INCOMING_DIR" ]] \
+        || fail "Protected incoming directory is unavailable."
+
+    [[ "$(stat -c '%u:%g:%a' -- "$INCOMING_DIR")" == "0:0:700" ]] \
+        || fail "Incoming storage requires root:root and mode 700."
 
     SOURCE_FILE="$INCOMING_DIR/$PREPARE_FILE"
 

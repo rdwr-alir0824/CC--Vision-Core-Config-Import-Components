@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 
-VERSION="0.4.0"
+VERSION="0.4.1"
 IMAGE="ccv-core:${VERSION}"
 BASE_IMAGE="python:3.13-slim"
 
@@ -105,7 +105,8 @@ esac
 
 RUNTIME_PARENT="$(dirname "$APP_DIR")/ccv-runtime"
 DEFAULT_DATA="${RUNTIME_PARENT}/core"
-INCOMING_DIR="${RUNTIME_PARENT}/incoming"
+UPLOAD_PARENT="$(dirname "$APP_DIR")"
+INCOMING_DIR="${UPLOAD_PARENT}/ccv-core-incoming"
 
 [[ ! -L "$RUNTIME_PARENT" && ! -L "$DEFAULT_DATA" ]] \
     || fail "Symbolic links in default runtime path are unsupported."
@@ -144,22 +145,31 @@ else
     info "Runtime directory will be created during deployment."
 fi
 
-# Validate protected upload storage before any changes.
-for directory in "$RUNTIME_PARENT" "$INCOMING_DIR"; do
-    [[ ! -L "$directory" ]] \
-        || fail "Symbolic links in incoming storage are unsupported."
+# Validate independent protected upload storage.
+[[ -d "$UPLOAD_PARENT" && ! -L "$UPLOAD_PARENT" ]] \
+    || fail "Incoming storage parent is unavailable."
 
-    if [[ -e "$directory" ]]; then
-        [[ -d "$directory" ]] \
-            || fail "Incoming storage path is not a directory."
+[[ "$(stat -c '%u' -- "$UPLOAD_PARENT")" == "0" ]] \
+    || fail "Incoming storage parent must be root-owned."
 
-        [[ "$(stat -c '%u:%g:%a' -- "$directory")" == "0:0:700" ]] \
-            || fail "Incoming storage requires root:root and mode 700."
-    else
-        [[ "$EUID" -eq 0 ]] \
-            || fail "Authorized administrator required to prepare incoming storage."
-    fi
-done
+UPLOAD_PARENT_MODE="$(stat -c '%a' -- "$UPLOAD_PARENT")"
+
+(( (8#$UPLOAD_PARENT_MODE & 022) == 0 )) \
+    || fail "Incoming storage parent must not be writable by group or others."
+
+[[ ! -L "$INCOMING_DIR" ]] \
+    || fail "Incoming directory must not be a symbolic link."
+
+if [[ -e "$INCOMING_DIR" ]]; then
+    [[ -d "$INCOMING_DIR" ]] \
+        || fail "Incoming storage path is not a directory."
+
+    [[ "$(stat -c '%u:%g:%a' -- "$INCOMING_DIR")" == "0:0:700" ]] \
+        || fail "Incoming storage requires root:root and mode 700."
+else
+    [[ "$EUID" -eq 0 ]] \
+        || fail "Authorized administrator required to prepare incoming storage."
+fi
 
 # 3. Image preparation.
 
@@ -242,10 +252,6 @@ fi
 ok "Protected runtime directory ready"
 
 # Create only the dedicated protected incoming directory.
-if [[ ! -d "$RUNTIME_PARENT" ]]; then
-    mkdir -m 700 -- "$RUNTIME_PARENT"
-fi
-
 if [[ ! -d "$INCOMING_DIR" ]]; then
     mkdir -m 700 -- "$INCOMING_DIR"
 fi
