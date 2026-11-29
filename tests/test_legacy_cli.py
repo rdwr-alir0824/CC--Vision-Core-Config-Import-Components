@@ -315,11 +315,312 @@ class LegacyCliTests(OfflineTestCase):
         )
 
 
+    def _credential_test_input(self):
+        self.data["devices"][0]["deviceAccess"].update({
+            "cliUsername": "old-operator",
+            "httpUsername": "old-operator",
+            "httpPassword": "synthetic-http-secret",
+            "httpsUsername": "other-operator",
+            "httpsPassword": "synthetic-https-secret",
+        })
+
+        save_json(self.input_path, self.data)
+
+        return self.input_path.read_bytes()
+
+    def test_credential_interactive_save(self):
+        before = self._credential_test_input()
+
+        output = self.run_menu([
+            "3", str(self.input_path),
+            "2", "1", "1", "new-operator",
+            "6", "modified.json", "y",
+        ], argv=["--interactive-live"])
+
+        destination = self.directory / "modified.json"
+        updated = load_json(destination)
+
+        access = updated["devices"][0]["deviceAccess"]
+
+        self.assertEqual(access["cliUsername"], "new-operator")
+        self.assertEqual(access["cliPassword"], SECRET)
+        self.assertEqual(access["httpUsername"], "old-operator")
+
+        self.assertEqual(self.input_path.read_bytes(), before)
+        self.assertEqual(updated["sites"], self.data["sites"])
+        self.assertEqual(updated["source_root"], self.data["source_root"])
+
+        inspect_import(destination)
+
+        self.exporter.assert_not_called()
+        self.importer.assert_not_called()
+
+        self.assertIn("Modified JSON saved", output)
+
+        self.assertFalse(any(
+            "Authorize live API access" in str(call)
+            for call in self.reader.call_args_list
+        ))
+
+    def test_credential_grouped_ini_save(self):
+        before = self._credential_test_input()
+
+        ini = self.directory / "synthetic-mappings.ini"
+
+        ini.write_text(
+            '[mapping]\nold-user = old-operator\nnew-user = replacement-operator\npassword = synthetic-ini-secret\n',
+            encoding="utf-8",
+        )
+
+        output = self.run_menu([
+            "3", str(self.input_path),
+            "3", str(ini),
+            "6", "ini-modified.json", "y",
+        ])
+
+        updated = load_json(
+            self.directory / "ini-modified.json"
+        )
+
+        access = updated["devices"][0]["deviceAccess"]
+
+        for protocol in ("cli", "http"):
+            self.assertEqual(
+                access[protocol + "Username"],
+                "replacement-operator",
+            )
+
+            self.assertEqual(
+                access[protocol + "Password"],
+                "synthetic-ini-secret",
+            )
+
+        self.assertEqual(access["httpsUsername"], "other-operator")
+        self.assertEqual(self.input_path.read_bytes(), before)
+
+        self.assertNotIn("synthetic-ini-secret", output)
+        self.assertIn("Affected Devices: 1", output)
+        self.assertIn("Protocol changes: 2", output)
+
+        self.exporter.assert_not_called()
+        self.importer.assert_not_called()
+
+    def test_credential_cancel_save(self):
+        before = self._credential_test_input()
+
+        output = self.run_menu([
+            "3", str(self.input_path),
+            "2", "1", "1", "replacement-operator",
+            "6", "cancelled.json", "n",
+            "7",
+        ])
+
+        self.assertFalse(
+            (self.directory / "cancelled.json").exists()
+        )
+
+        self.assertEqual(self.input_path.read_bytes(), before)
+        self.assertIn("Save cancelled", output)
+
+    def test_credential_never_overwrites_original(self):
+        before = self._credential_test_input()
+
+        output = self.run_menu([
+            "3", str(self.input_path),
+            "2", "1", "1", "replacement-operator",
+            "6", self.input_path.name, "y",
+            "7",
+        ])
+
+        self.assertEqual(self.input_path.read_bytes(), before)
+        self.assertIn("Output file already exists", output)
+
+        self.assertEqual(
+            list(self.directory.glob(".ccv-credentials-*")),
+            [],
+        )
+
+    def test_credential_cancel_before_mapping(self):
+        before = self._credential_test_input()
+
+        self.run_menu([
+            "3", str(self.input_path),
+            "2", ":cancel",
+        ])
+
+        self.password.assert_not_called()
+        self.exporter.assert_not_called()
+        self.importer.assert_not_called()
+
+        self.assertEqual(self.input_path.read_bytes(), before)
+
+    def test_credential_back_and_remove_mapping(self):
+        before = self._credential_test_input()
+
+        output = self.run_menu([
+            "3", str(self.input_path),
+            "2", ":back",
+            "2", "1", "1", "replacement-operator",
+            "5", "1", "y",
+            "6",
+            "7",
+        ])
+
+        self.assertIn("Returned to credential menu", output)
+        self.assertIn("Configure at least one mapping", output)
+
+        self.assertEqual(self.input_path.read_bytes(), before)
+
+        self.exporter.assert_not_called()
+        self.importer.assert_not_called()
+
+
+    def test_line_editing_without_readline(self):
+        from cc_vision_import.ccv import _configure_line_editing
+
+        terminal = Mock()
+        terminal.isatty.return_value = True
+
+        with (
+            patch("sys.stdin", terminal),
+            patch("sys.stdout", terminal),
+            patch.dict("sys.modules", {"readline": None}),
+            patch("builtins.print") as notice,
+        ):
+            _configure_line_editing()
+
+        notice.assert_called_once_with(
+            "Advanced cursor editing is unavailable "
+            "in this Python runtime."
+        )
+
+
+    def test_prepare_ini_preserves_exact_bytes(self):
+        payload = (
+            b"[mapping]\r\n"
+            b"old-user = operator-a\r\n"
+            b"new-user = operator-b\r\n"
+            b"password = synthetic%secret\r\n"
+        )
+
+        for filename in (
+            "credentials.ini",
+            "SNMP Mappings.INI",
+        ):
+            with self.subTest(filename=filename):
+                destination = _prepare_uploaded_file(
+                    filename,
+                    self.directory,
+                    io.BytesIO(payload),
+                )
+
+                self.assertEqual(
+                    destination.read_bytes(), payload
+                )
+
+    def test_prepare_ini_never_overwrites(self):
+        destination = self.directory / "existing.ini"
+        destination.write_bytes(b"original")
+
+        with self.assertRaises(CliInputError):
+            _prepare_uploaded_file(
+                destination.name,
+                self.directory,
+                io.BytesIO(b"replacement"),
+            )
+
+        self.assertEqual(
+            destination.read_bytes(), b"original"
+        )
+
+        self.assertEqual(
+            list(self.directory.glob(".ccv-incoming-*")),
+            [],
+        )
+
+    def test_prepare_ini_rejects_unsafe_names(self):
+        for filename in (
+            "../outside.ini",
+            "/outside.ini",
+            ".hidden.ini",
+            "folder/file.ini",
+            "folder" + chr(92) + "file.ini",
+            "file.ini.exe",
+            " file.ini",
+            "file" + chr(10) + ".ini",
+        ):
+            with self.subTest(filename=filename):
+                with self.assertRaises(CliInputError):
+                    _prepare_uploaded_file(
+                        filename,
+                        self.directory,
+                        io.BytesIO(b"synthetic"),
+                    )
+
+    def test_prepared_ini_credential_workflow(self):
+        before = self._credential_test_input()
+
+        payload = (
+            b"[mapping]\n"
+            b"old-user = old-operator\n"
+            b"new-user = prepared-operator\n"
+            b"password = synthetic-prepared-secret\n"
+        )
+
+        ini = _prepare_uploaded_file(
+            "prepared-mappings.ini",
+            self.directory,
+            io.BytesIO(payload),
+        )
+
+        output = self.run_menu([
+            "3", str(self.input_path),
+            "3", str(ini),
+            "6", "prepared-modified.json", "y",
+        ])
+
+        destination = (
+            self.directory / "prepared-modified.json"
+        )
+
+        updated = load_json(destination)
+        access = updated["devices"][0]["deviceAccess"]
+
+        self.assertEqual(
+            access["cliUsername"], "prepared-operator"
+        )
+
+        self.assertEqual(
+            access["cliPassword"], "synthetic-prepared-secret"
+        )
+
+        self.assertEqual(
+            access["httpUsername"], "prepared-operator"
+        )
+
+        self.assertEqual(
+            self.input_path.read_bytes(), before
+        )
+
+        self.assertEqual(
+            ini.read_bytes(), payload
+        )
+
+        self.assertNotIn(
+            "synthetic-prepared-secret", output
+        )
+
+        self.exporter.assert_not_called()
+        self.importer.assert_not_called()
+
+        inspect_import(destination)
+
+
     def test_exact_main_menu_and_exit(self):
         expected = (
             "CC-Vision Core Config Import Components\n\n"
             "1. Export Sites and Devices\n2. Import Sites and Devices\n"
-            "3. Modify exported credentials (Not implemented)\n"
+            "3. Modify exported credentials\n"
             "4. Export LDAP configuration (Not implemented)\n"
             "5. Import LDAP configuration (Not implemented)\n"
             "6. Export Scheduler configuration (Not implemented)\n"
@@ -624,13 +925,13 @@ class LegacyCliTests(OfflineTestCase):
     def test_unimplemented_options_have_no_operations_or_file_changes(self):
         before = self.input_path.read_bytes()
         with patch("cc_vision_import.ccv._config") as config:
-            output = self.run_menu(["3", "4", "5", "6", "7"])
+            output = self.run_menu(["4", "5", "6", "7"])
         config.assert_not_called()
         self.exporter.assert_not_called()
         self.importer.assert_not_called()
         self.assertEqual(self.input_path.read_bytes(), before)
         self.assertEqual(list(self.directory.iterdir()), [self.input_path])
-        self.assertEqual(output.count("No network requests or file changes performed"), 5)
+        self.assertEqual(output.count("No network requests or file changes performed"), 4)
 
     def test_import_numeric_file_selection(self):
         inputs = self.import_inputs()

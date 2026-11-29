@@ -11,6 +11,9 @@ from pathlib import Path
 from .tls_policy import TLSPolicyError, exceptions_allowed
 from .config import ConfigError, ControllerConfig
 from .contracts import JsonValue
+from .credentials import CredentialError
+from .credential_cli import modify_exported_credentials
+from .files import JsonFileError
 from .http_backend import ConnectionFactory
 from .objects import (
     ExportError, ImportError, ImportSummary, export_objects, import_objects, inspect_import,
@@ -21,7 +24,7 @@ MENU = """CC-Vision Core Config Import Components
 
 1. Export Sites and Devices
 2. Import Sites and Devices
-3. Modify exported credentials (Not implemented)
+3. Modify exported credentials
 4. Export LDAP configuration (Not implemented)
 5. Import LDAP configuration (Not implemented)
 6. Export Scheduler configuration (Not implemented)
@@ -773,9 +776,9 @@ def _prepare_uploaded_file(
         or "/" in filename
         or chr(92) in filename
         or not filename.isprintable()
-        or not filename.lower().endswith(".json")
+        or not filename.lower().endswith((".json", ".ini"))
     ):
-        raise CliInputError("Invalid JSON filename.")
+        raise CliInputError("Invalid JSON or INI filename.")
 
     destination = directory / filename
 
@@ -830,7 +833,7 @@ def main(
     modes.add_argument(
         "--prepare-file",
         metavar="FILENAME",
-        help="Prepare an uploaded JSON file from standard input.",
+        help="Prepare an uploaded JSON or INI file from standard input.",
     )
 
     args = parser.parse_args(argv)
@@ -857,7 +860,7 @@ def main(
             )
             return 1
 
-        output(f"Prepared JSON file: {destination.name!r}")
+        output(f"Prepared file: {destination.name!r}")
         return 0
     if args.interactive_live:
         output(
@@ -876,8 +879,44 @@ def main(
             if choice == "8":
                 output("Goodbye.")
                 return 0
-            if choice in ("3", "4", "5", "6", "7"):
+            if choice in ("4", "5", "6", "7"):
                 output("Not implemented. No network requests or file changes performed.")
+            elif choice == "3":
+                try:
+                    output(
+                        "Navigation: :back, :cancel "
+                        "(visible input prompts only)."
+                    )
+
+                    navigation = _navigation_reader(reader)
+
+                    modify_exported_credentials(
+                        navigation,
+                        password_reader,
+                        output,
+                        lambda: _read_import(navigation, output),
+                        BackToPrevious,
+                    )
+
+                except (BackToPrevious, OperationCancelled):
+                    output("Credential operation cancelled.")
+
+                except (
+                    CliInputError,
+                    CredentialError,
+                    JsonFileError,
+                ) as error:
+                    output(f"Invalid input: {error}")
+
+                except ImportError as error:
+                    output(
+                        f"Invalid configuration: "
+                        f"{error.code} at {error.step}."
+                    )
+
+                except OSError:
+                    output("Cannot access selected credential files.")
+
             elif choice in ("1", "2"):
                 try:
                     live_authorized = args.allow_live
@@ -980,9 +1019,11 @@ def _configure_line_editing() -> None:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         return
 
+    from builtins import ImportError as PythonImportError
+
     try:
         import readline
-    except ImportError:
+    except PythonImportError:
         print(
             "Advanced cursor editing is unavailable "
             "in this Python runtime."

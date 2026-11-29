@@ -67,7 +67,7 @@ export DOCKER_HOST="unix:///var/run/docker.sock"
 docker info >/dev/null 2>&1 \
     || fail "Cannot access the Docker daemon."
 
-export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.4.1}"
+export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.5.0}"
 
 DATA_DIR="${CCV_CORE_DATA_DIR:-../ccv-runtime/core}"
 
@@ -169,8 +169,8 @@ if [[ -n "$PREPARE_FILE" ]]; then
     [[ "$EUID" -eq 0 ]] \
         || fail "Authorized administrator required for file preparation."
 
-    [[ "${PREPARE_FILE,,}" == *.json ]] \
-        || fail "A JSON filename is required."
+    [[ ( "${PREPARE_FILE,,}" == *.json || "${PREPARE_FILE,,}" == *.ini ) ]] \
+        || fail "A JSON or INI filename is required."
 
     [[ "$PREPARE_FILE" != */* &&
        "$PREPARE_FILE" != *\\* &&
