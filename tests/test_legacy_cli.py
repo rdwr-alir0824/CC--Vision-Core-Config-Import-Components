@@ -621,8 +621,8 @@ class LegacyCliTests(OfflineTestCase):
             "CC-Vision Core Config Import Components\n\n"
             "1. Export Sites and Devices\n2. Import Sites and Devices\n"
             "3. Modify exported credentials\n"
-            "4. Export LDAP configuration (Not implemented)\n"
-            "5. Import LDAP configuration (Not implemented)\n"
+            "4. Export LDAP configuration\n"
+            "5. Import LDAP configuration\n"
             "6. Export Scheduler configuration (Not implemented)\n"
             "7. Import Scheduler configuration (Not implemented)\n8. Exit"
         )
@@ -925,13 +925,13 @@ class LegacyCliTests(OfflineTestCase):
     def test_unimplemented_options_have_no_operations_or_file_changes(self):
         before = self.input_path.read_bytes()
         with patch("cc_vision_import.ccv._config") as config:
-            output = self.run_menu(["4", "5", "6", "7"])
+            output = self.run_menu(["6", "7"])
         config.assert_not_called()
         self.exporter.assert_not_called()
         self.importer.assert_not_called()
         self.assertEqual(self.input_path.read_bytes(), before)
         self.assertEqual(list(self.directory.iterdir()), [self.input_path])
-        self.assertEqual(output.count("No network requests or file changes performed"), 4)
+        self.assertEqual(output.count("No network requests or file changes performed"), 2)
 
     def test_import_numeric_file_selection(self):
         inputs = self.import_inputs()

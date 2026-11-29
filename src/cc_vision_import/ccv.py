@@ -10,6 +10,13 @@ from pathlib import Path
 
 from .tls_policy import TLSPolicyError, exceptions_allowed
 from .config import ConfigError, ControllerConfig
+from .client import ClientError
+from .ldap_permissions import (
+    LdapError,
+    export_permissions,
+    import_permissions,
+    inspect_permissions,
+)
 from .contracts import JsonValue
 from .credentials import CredentialError
 from .credential_cli import modify_exported_credentials
@@ -25,8 +32,8 @@ MENU = """CC-Vision Core Config Import Components
 1. Export Sites and Devices
 2. Import Sites and Devices
 3. Modify exported credentials
-4. Export LDAP configuration (Not implemented)
-5. Import LDAP configuration (Not implemented)
+4. Export LDAP configuration
+5. Import LDAP configuration
 6. Export Scheduler configuration (Not implemented)
 7. Import Scheduler configuration (Not implemented)
 8. Exit"""
@@ -760,6 +767,181 @@ def _import(
         output("  Local API session cleanup failed.")
 
 
+
+def _ldap_connection_review(output, config):
+    product = (
+        "APSolute Vision"
+        if config.product == "vision"
+        else "Cyber Controller"
+    )
+
+    output(f"Controller product: {product}")
+    output(f"Controller: {config.origin}")
+    output(f"Username: {config.username!r}")
+    output("Password: [configured]")
+    output(
+        "TLS verification: "
+        + ("Enabled" if config.verify_tls else "Disabled")
+    )
+
+
+def _export_ldap(
+    reader, password_reader, output, factory, allow_live,
+):
+    config, tls_authorized = _config(
+        reader, password_reader, output, source=True
+    )
+
+    filename = reader(
+        "LDAP output filename [ldap_object_permissions.json]: "
+    ).strip()
+
+    if filename.lower() == "q":
+        raise OperationCancelled
+
+    path = _path(
+        filename or "ldap_object_permissions.json"
+    )
+
+    if path.suffix.lower() != ".json":
+        raise CliInputError("A JSON filename is required.")
+
+    output("\n===== REVIEW LDAP EXPORT =====")
+
+    _ldap_connection_review(output, config)
+
+    output(f"Output JSON: {path}")
+    output("Scope: LDAP object permissions and role associations.")
+    output("Protect exported permission configuration files.")
+
+    if not _confirm(reader, "Proceed with LDAP export? [y/N]: "):
+        raise OperationCancelled
+
+    if path.exists() and not _confirm(
+        reader, f"Replace existing export {path}? [y/N]: "
+    ):
+        raise OperationCancelled
+
+    count = export_permissions(
+        config,
+        path,
+        tls_exception_authorized=tls_authorized,
+        connection_factory=factory,
+        allow_live=allow_live,
+    )
+
+    output(f"LDAP export: SUCCESS; Objects={count}")
+    output(f"Output JSON: {path}")
+
+
+def _import_ldap(
+    reader, password_reader, output, factory, allow_live,
+):
+    path = _choose_import_file(reader, output)
+    count = inspect_permissions(path)
+
+    output(f"Selected LDAP JSON: {path}")
+    output(f"LDAP objects: {count}")
+
+    if not count:
+        output("No LDAP objects to import.")
+        return
+
+    product = reader(
+        "Destination product: 1 Vision, 2 Cyber Controller: "
+    ).strip()
+
+    if product not in ("1", "2"):
+        raise CliInputError("Invalid destination product.")
+
+    config, tls_authorized = _config(
+        reader, password_reader, output, source=False
+    )
+
+    config = replace(
+        config,
+        product=(
+            "vision"
+            if product == "1"
+            else "cyber-controller"
+        ),
+    )
+
+    output("\n===== REVIEW LDAP IMPORT =====")
+
+    _ldap_connection_review(output, config)
+
+    output(f"Input JSON: {path}")
+    output(f"LDAP objects: {count}")
+    output("Existing permissions will not be overwritten.")
+    output("Role scopes will not be automatically broadened.")
+    output("Destination roles and network policies must be compatible.")
+    output("Automatic rollback is not supported.")
+
+    if not _confirm(
+        reader,
+        "Proceed to destination discovery? [y/N]: ",
+    ):
+        raise OperationCancelled
+
+    def confirm(plan):
+        output("\n===== LDAP IMPORT PLAN =====")
+
+        for row in plan:
+            output(
+                f"[{row.status}] {row.group!r}: {row.reason}"
+            )
+
+        creates = sum(
+            row.status == "CREATE" for row in plan
+        )
+
+        output(f"LDAP objects to create: {creates}")
+
+        if not creates:
+            output("No new LDAP permissions to create.")
+            return False
+
+        return _confirm(
+            reader,
+            "Authorize LDAP permission creation? [y/N]: ",
+        )
+
+    try:
+        results = import_permissions(
+            config,
+            path,
+            confirm=confirm,
+            tls_exception_authorized=tls_authorized,
+            connection_factory=factory,
+            allow_live=allow_live,
+        )
+    except (KeyboardInterrupt, EOFError):
+        output(
+            "LDAP import interrupted. "
+            "Check destination state before retrying."
+        )
+        raise
+
+    output("\n===== LDAP IMPORT RESULTS =====")
+
+    for row in results:
+        output(
+            f"[{row.status}] {row.group!r}: {row.reason}"
+        )
+
+    for status in (
+        "SUCCESS",
+        "SKIPPED",
+        "CONFLICT",
+        "FAILED",
+        "CANCELLED",
+        "NOT_ATTEMPTED",
+    ):
+        total = sum(row.status == status for row in results)
+        output(f"{status}: {total}")
+
+
 def _prepare_uploaded_file(
     filename: str,
     directory: Path,
@@ -879,7 +1061,7 @@ def main(
             if choice == "8":
                 output("Goodbye.")
                 return 0
-            if choice in ("4", "5", "6", "7"):
+            if choice in ("6", "7"):
                 output("Not implemented. No network requests or file changes performed.")
             elif choice == "3":
                 try:
@@ -917,7 +1099,7 @@ def main(
                 except OSError:
                     output("Cannot access selected credential files.")
 
-            elif choice in ("1", "2"):
+            elif choice in ("1", "2", "4", "5"):
                 try:
                     live_authorized = args.allow_live
 
@@ -935,9 +1117,22 @@ def main(
 
                         live_authorized = True
 
-                    operation = (
-                        _export if choice == "1" else _import
-                    )
+                    operations = {
+                        "1": _export,
+                        "2": _import,
+                        "4": _export_ldap,
+                        "5": _import_ldap,
+                    }
+
+                    if (
+                        choice in ("4", "5")
+                        and not live_authorized
+                        and connection_factory is None
+                    ):
+                        output("Live API dispatch disabled.")
+                        continue
+
+                    operation = operations[choice]
 
                     output(
                         "Navigation: :back, :cancel "
@@ -962,6 +1157,13 @@ def main(
                     output(f"Invalid input: {error}")
                 except ConfigError:
                     output("Invalid controller settings or credentials.")
+                except (LdapError, JsonFileError) as error:
+                    output(f"LDAP validation failed: {error}")
+                except ClientError:
+                    output(
+                        "LDAP API operation failed. "
+                        "Check controller access and configuration."
+                    )
                 except (ExportError, ImportError) as error:
                     output(f"Operation failed: {error.code} at {error.step}.")
                 except OSError:
