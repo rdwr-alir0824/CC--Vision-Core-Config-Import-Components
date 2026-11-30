@@ -120,9 +120,33 @@ def inspect_permissions(path):
     return len(validate_permissions(load_json(path)))
 
 
+def _comparison_payload(record):
+    """Normalize known optional null fields for comparison only."""
+    from copy import deepcopy
+
+    payload = deepcopy(build_payload(record))
+
+    optional_fields = (
+        "managedBy",
+        "protectedObjectName",
+        "rsIDSAsnFeedProfile",
+        "rsIDSNewRulesProfileGeoFeed",
+        "rsIDSNewRulesProfileTrafficFilters",
+        "rsIDSWebDDoSProfile",
+    )
+
+    for policy in payload["networkPolicies"]:
+        if isinstance(policy, dict):
+            for field in optional_fields:
+                if field in policy and policy[field] is None:
+                    del policy[field]
+
+    return payload
+
+
 def _equivalent(first, second):
-    left = build_payload(first)
-    right = build_payload(second)
+    left = _comparison_payload(first)
+    right = _comparison_payload(second)
 
     def normalize(payload):
         payload["roleGroupPairList"].sort(
