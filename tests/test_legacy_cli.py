@@ -69,7 +69,7 @@ class LegacyCliTests(OfflineTestCase):
 
     def run_menu(self, inputs, *, real_import=False, real_export=False, factory=None,
                  hidden=False, argv=None, input_handler=None):
-        self.reader.side_effect = [*inputs, "8"] if input_handler is None else input_handler
+        self.reader.side_effect = [*inputs, "13"] if input_handler is None else input_handler
         self.stdout = io.StringIO()
         self.stderr = io.StringIO()
         importer = Mock(wraps=import_objects) if real_import else self.importer
@@ -617,17 +617,9 @@ class LegacyCliTests(OfflineTestCase):
 
 
     def test_exact_main_menu_and_exit(self):
-        expected = (
-            "CC-Vision Core Config Import Components\n\n"
-            "1. Export Sites and Devices\n2. Import Sites and Devices\n"
-            "3. Modify exported credentials\n"
-            "4. Export LDAP configuration\n"
-            "5. Import LDAP configuration\n"
-            "6. Export Scheduler configuration\n"
-            "7. Import Scheduler configuration\n8. Exit"
-        )
+        expected = 'CCV Core - Configuration Migration Utility\n\n1. Export Sites and Devices\n2. Import Sites and Devices\n3. Modify exported credentials\n4. Export LDAP configuration\n5. Import LDAP configuration\n6. Export Scheduler configuration\n7. Import Scheduler configuration\n\n8. Export complete migration package\n9. Assess migration package compatibility\n10. Import migration package\n\n11. Manage backup files\n12. Application information\n13. Exit'
         self.assertEqual(MENU, expected)
-        output = self.run_menu(["8"])
+        output = self.run_menu(["13"])
         self.assertIn(expected, output)
         self.assertIn("Goodbye.", output)
         self.exporter.assert_not_called()
@@ -917,7 +909,7 @@ class LegacyCliTests(OfflineTestCase):
         self.assertIn("Invalid TLS verification selection", output)
 
     def test_invalid_menu_choices_return_to_menu(self):
-        output = self.run_menu(["", "bad", "9"])
+        output = self.run_menu(["", "bad", "14"])
         self.assertEqual(output.count("Invalid menu choice"), 3)
         self.exporter.assert_not_called()
         self.importer.assert_not_called()
@@ -1275,7 +1267,7 @@ class LegacyCliTests(OfflineTestCase):
 
 
     def test_live_dispatch_is_disabled_by_default_and_explicit_flag_is_forwarded(self):
-        output = self.run_menu(["8"])
+        output = self.run_menu(["13"])
         self.assertIn("Live API dispatch disabled", output)
         self.run_menu(self.export_inputs(), argv=["--allow-live"])
         self.assertTrue(self.exporter.call_args.kwargs["allow_live"])
@@ -1322,7 +1314,7 @@ class LegacyCliTests(OfflineTestCase):
         def confirm_input(prompt):
             if "Create objects under" in prompt:
                 self.assertEqual(len(connections), 2)
-            return next(values, "8")
+            return next(values, "13")
         values = iter(self.import_inputs())
         output = self.run_menu(
             self.import_inputs(), real_import=True, factory=factory, input_handler=confirm_input,

@@ -13,6 +13,7 @@ from .config import ConfigError, ControllerConfig
 from .client import ClientError
 from .scheduler_schema import SchedulerError
 from .scheduler_cli import export_menu, import_menu
+from .migration_cli import run as run_migration, MigrationCliError
 from .ldap_permissions import (
     LdapError,
     export_permissions,
@@ -29,7 +30,7 @@ from .objects import (
 )
 
 
-MENU = """CC-Vision Core Config Import Components
+MENU = """CCV Core - Configuration Migration Utility
 
 1. Export Sites and Devices
 2. Import Sites and Devices
@@ -38,7 +39,14 @@ MENU = """CC-Vision Core Config Import Components
 5. Import LDAP configuration
 6. Export Scheduler configuration
 7. Import Scheduler configuration
-8. Exit"""
+
+8. Export complete migration package
+9. Assess migration package compatibility
+10. Import migration package
+
+11. Manage backup files
+12. Application information
+13. Exit"""
 
 
 class CliInputError(ValueError):
@@ -968,6 +976,27 @@ def _import_ldap(
         output(f"{status}: {total}")
 
 
+def _integrated_operation(mode):
+    def operation(
+        reader, password_reader, output, factory, allow_live
+    ):
+        return run_migration(
+            mode,
+            reader, password_reader, output, factory, allow_live,
+            config_fn=_config,
+            path_fn=_path,
+            choose_file=_choose_import_file,
+            confirm_fn=_confirm,
+            review_fn=_ldap_connection_review,
+            navigation_exceptions=(
+                BackToPrevious,
+                OperationCancelled,
+            ),
+        )
+
+    return operation
+
+
 def _prepare_uploaded_file(
     filename: str,
     directory: Path,
@@ -1084,7 +1113,7 @@ def main(
         try:
             output(MENU)
             choice = reader("Select option: ").strip()
-            if choice == "8":
+            if choice == "13":
                 output("Goodbye.")
                 return 0
             if choice == "3":
@@ -1123,11 +1152,11 @@ def main(
                 except OSError:
                     output("Cannot access selected credential files.")
 
-            elif choice in ("1", "2", "4", "5", "6", "7"):
+            elif choice in ("1", "2", "4", "5", "6", "7", "8", "9", "10", "11", "12"):
                 try:
                     live_authorized = args.allow_live
 
-                    if args.interactive_live:
+                    if args.interactive_live and choice not in ("11", "12"):
                         output(
                             "This operation requires live "
                             "controller access."
@@ -1148,10 +1177,15 @@ def main(
                         "5": _import_ldap,
                         "6": _export_scheduler,
                         "7": _import_scheduler,
+                        "8": _integrated_operation("export"),
+                        "9": _integrated_operation("assess"),
+                        "10": _integrated_operation("execute"),
+                        "11": _integrated_operation("inspect"),
+                        "12": _integrated_operation("info"),
                     }
 
                     if (
-                        choice in ("4", "5", "6", "7")
+                        choice in ("4", "5", "6", "7", "8", "9", "10")
                         and not live_authorized
                         and connection_factory is None
                     ):
@@ -1179,7 +1213,7 @@ def main(
                     )
                 except OperationCancelled:
                     output("Operation cancelled before new writes were requested.")
-                except CliInputError as error:
+                except (CliInputError, MigrationCliError) as error:
                     output(f"Invalid input: {error}")
                 except ConfigError:
                     output("Invalid controller settings or credentials.")
@@ -1195,7 +1229,7 @@ def main(
                 except OSError:
                     output("Cannot access the selected input/output file.")
             else:
-                output("Invalid menu choice; enter a number from 1 to 8.")
+                output("Invalid menu choice; enter a number from 1 to 13.")
         except (KeyboardInterrupt, EOFError) as error:
             output("\nCancelled; exiting.")
             if "Local API session cleanup failed." in getattr(error, "__notes__", ()):

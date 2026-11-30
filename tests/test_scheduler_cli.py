@@ -1,4 +1,4 @@
-﻿import io
+import io
 import unittest
 
 from contextlib import redirect_stdout
@@ -66,7 +66,7 @@ class SchedulerCliTests(unittest.TestCase):
             choose_tasks(self.tasks, reader, Mock())
 
     def test_offline_menu_blocks_scheduler_dispatch(self):
-        reader = Mock(side_effect=["6", "7", "8"])
+        reader = Mock(side_effect=["6", "7", "13"])
         password = Mock()
 
         with (
@@ -83,7 +83,7 @@ class SchedulerCliTests(unittest.TestCase):
         password.assert_not_called()
 
     def test_interactive_live_dispatch_requires_authorization(self):
-        reader = Mock(side_effect=["6", "y", "7", "n", "8"])
+        reader = Mock(side_effect=["6", "y", "7", "n", "13"])
 
         with (
             patch("cc_vision_import.ccv._export_scheduler") as export,

@@ -43,7 +43,7 @@ class LdapCliTests(unittest.TestCase):
         )
 
     def run_menu(self, inputs, live=True):
-        values = iter([*inputs, "8"])
+        values = iter([*inputs, "13"])
         output = []
 
         with patch.dict("os.environ", {
