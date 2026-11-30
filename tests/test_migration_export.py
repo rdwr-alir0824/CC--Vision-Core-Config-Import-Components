@@ -49,6 +49,14 @@ class MigrationExportTests(unittest.TestCase):
             for path in outputs.values():
                 save_json(path, self.objects)
 
+            return {
+                tree: SimpleNamespace(
+                    status="SUCCESS",
+                    cleanup_failed=False,
+                )
+                for tree in outputs
+            }
+
         def fake_ldap(config, path, **options):
             save_json(path, self.ldap)
             return len(self.ldap)
@@ -309,6 +317,28 @@ class MigrationExportTests(unittest.TestCase):
         with self.assertRaises(KeyboardInterrupt):
             self.export()
 
+        self.assertEqual(list(self.root.iterdir()), [])
+
+
+    def test_failed_object_result_prevents_publication(self):
+        def failed_objects(config, outputs, **options):
+            for path in outputs.values():
+                save_json(path, self.objects)
+
+            return {
+                tree: SimpleNamespace(
+                    status="FAILED",
+                    cleanup_failed=False,
+                )
+                for tree in outputs
+            }
+
+        self.export_objects.side_effect = failed_objects
+
+        with self.assertRaises(engine.MigrationExportError):
+            self.export()
+
+        self.export_permissions.assert_not_called()
         self.assertEqual(list(self.root.iterdir()), [])
 
 

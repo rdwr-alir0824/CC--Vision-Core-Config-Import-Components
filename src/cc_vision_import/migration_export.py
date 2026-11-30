@@ -26,7 +26,7 @@ from .migration_package import (
 )
 
 
-APPLICATION_VERSION = "0.8.1"
+APPLICATION_VERSION = "0.8.2"
 
 
 class MigrationExportError(ValueError):
@@ -172,11 +172,24 @@ def export_migration_package(
             if trees:
                 phase = "sites_and_devices"
 
-                export_objects(
+                results = export_objects(
                     config,
                     trees,
                     **options,
                 )
+
+                if (
+                    not isinstance(results, dict)
+                    or set(results) != set(trees)
+                    or any(
+                        result.status != "SUCCESS"
+                        or result.cleanup_failed
+                        for result in results.values()
+                    )
+                ):
+                    raise MigrationExportError(
+                        "Object export was not confirmed."
+                    )
 
                 for name in ("physical", "organization"):
                     if name in selected:
