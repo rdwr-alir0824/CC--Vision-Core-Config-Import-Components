@@ -121,7 +121,7 @@ def task_index(records):
 
 def assess_task(
     record, existing, destination, source=None,
-    *, destination_creator=None,
+    *, destination_creator=None, policy=None,
 ):
     name = record["name"]
 
@@ -167,11 +167,26 @@ def assess_task(
     if issue:
         return SchedulerResult(name, "UNSUPPORTED", issue)
 
+    same_type = any(
+        row.get("taskType") == payload["taskType"]
+        for row in existing.values()
+    )
+
+    if policy is not None and policy.singleton and same_type:
+        return SchedulerResult(
+            name,
+            "TYPE_CONFLICT",
+            "qualified_singleton_type_already_exists",
+        )
+
     issue = reference_issue(payload, destination, source)
 
     if issue:
         return SchedulerResult(name, issue[0], issue[1])
 
-    return SchedulerResult(
-        name, "CREATE", "candidate_requires_operator_approval"
-    )
+    reason = "candidate_requires_operator_approval"
+
+    if same_type and policy is None:
+        reason = "candidate_same_type_present_cardinality_unqualified"
+
+    return SchedulerResult(name, "CREATE", reason)

@@ -97,6 +97,8 @@ def show_results(output, results, heading):
         "SUCCESS",
         "SKIPPED",
         "CONFLICT",
+        "TYPE_CONFLICT",
+        "REJECTED",
         "UNRESOLVED",
         "UNSUPPORTED",
         "FAILED",
@@ -251,6 +253,10 @@ def import_menu(
         "Creator reassignment may affect task execution permissions."
     )
 
+    destination_version = reader(
+        "Destination software version [unknown]: "
+    ).strip() or None
+
     accept_creator_reassignment = confirm_fn(
         reader,
         "Accept destination API account as task creator? [y/N]: ",
@@ -317,6 +323,7 @@ def import_menu(
             indices=indices,
             assessment_only=assessment_only,
             accept_creator_reassignment=accept_creator_reassignment,
+            destination_version=destination_version,
             confirm=None if assessment_only else confirm_plan,
             tls_exception_authorized=tls_authorized,
             connection_factory=factory,

@@ -74,29 +74,30 @@ def reference_issue(payload, destination, source=None):
     for ref in payload.get("devicesList", []):
         matches = destination.get(ref, [])
 
+        if not matches:
+            return "UNRESOLVED", "destination_device_missing"
+
         if len(matches) != 1:
-            return (
-                "UNRESOLVED",
-                "missing_or_ambiguous_destination_reference",
-            )
+            return "UNRESOLVED", "destination_device_ambiguous"
 
         if source is not None:
             original = source.get(ref, [])
 
+            if not original:
+                return "UNRESOLVED", "source_device_missing"
+
             if len(original) != 1:
-                return (
-                    "UNRESOLVED",
-                    "missing_or_ambiguous_source_reference",
-                )
+                return "UNRESOLVED", "source_device_ambiguous"
 
             first = original[0]
             second = matches[0]
 
-            for field in ("name", "managementIp", "type"):
+            for field, reason in (
+                ("name", "device_name_mismatch"),
+                ("managementIp", "device_management_ip_mismatch"),
+                ("type", "device_type_mismatch"),
+            ):
                 if first[field] != second[field]:
-                    return (
-                        "CONFLICT",
-                        "device_identity_difference",
-                    )
+                    return "CONFLICT", reason
 
     return None

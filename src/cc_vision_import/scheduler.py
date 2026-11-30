@@ -1,4 +1,10 @@
+from collections import Counter
+
 from .client import ApiClient, ClientError
+from .scheduler_policies import policy_for
+from .scheduler_reconciliation import (
+    error_detail, inventory_snapshot, reconcile_post_error,
+)
 from .files import save_json
 from .transport import HttpMethod
 
@@ -79,6 +85,7 @@ def import_tasks(
     indices=None,
     assessment_only=True,
     accept_creator_reassignment=False,
+    destination_version=None,
     confirm=None,
     tls_exception_authorized=False,
     connection_factory=None,
@@ -97,6 +104,15 @@ def import_tasks(
 
     if not selected:
         return ()
+
+    policies = {
+        key: policy_for(
+            getattr(config, "product", None),
+            destination_version,
+            row.get("taskType"),
+        )
+        for key, row in selected.items()
+    }
 
     source = (
         index_devices(source_devices)
@@ -135,8 +151,35 @@ def import_tasks(
             assess_task(
                 row, existing, destination, source,
                 destination_creator=destination_creator,
+                policy=policies[row["name"].casefold()],
             )
             for row in records
+        )
+
+        # Detect competing singleton candidates before
+        # authorizing any write. Do not select a winner.
+        singleton_counts = Counter(
+            selected[row.name.casefold()]["taskType"]
+            for row in plan
+            if row.status == "CREATE"
+            and policies[row.name.casefold()] is not None
+            and policies[row.name.casefold()].singleton
+        )
+
+        plan = tuple(
+            SchedulerResult(
+                row.name,
+                "TYPE_CONFLICT",
+                "multiple_selected_singleton_candidates",
+            )
+            if row.status == "CREATE"
+            and policies[row.name.casefold()] is not None
+            and policies[row.name.casefold()].singleton
+            and singleton_counts[
+                selected[row.name.casefold()]["taskType"]
+            ] > 1
+            else row
+            for row in plan
         )
 
         if assessment_only:
@@ -179,6 +222,7 @@ def import_tasks(
                 check = assess_task(
                     record, current, destination, source,
                     destination_creator=destination_creator,
+                    policy=policies[identity],
                 )
 
                 if check.status != "CREATE":
@@ -187,13 +231,37 @@ def import_tasks(
 
                 payload = build_payload(record)
 
+                failure_reason = "prewrite_snapshot_not_confirmed"
+                before = inventory_snapshot(current)
+
                 failure_reason = "post_not_confirmed"
 
-                client.post(
-                    SCHEDULER_PATH,
-                    payload,
-                    expect_json=False,
-                )
+                try:
+                    client.post(
+                        SCHEDULER_PATH,
+                        payload,
+                        expect_json=False,
+                    )
+
+                except ClientError as error:
+                    status, failure_reason = reconcile_post_error(
+                        client,
+                        SCHEDULER_PATH,
+                        before,
+                        identity,
+                        error,
+                        policies[identity],
+                    )
+
+                    if status == "REJECTED":
+                        results.append(SchedulerResult(
+                            name,
+                            status,
+                            failure_reason + ";" + error_detail(error),
+                        ))
+                        continue
+
+                    raise
 
                 failure_reason = "readback_request_not_confirmed"
 
@@ -245,7 +313,10 @@ def import_tasks(
                     else "verified_destination_creator"
                 )
 
-            except (ClientError, SchedulerError):
+            except (ClientError, SchedulerError) as error:
+                if isinstance(error, ClientError):
+                    failure_reason += ";" + error_detail(error)
+
                 results.append(SchedulerResult(
                     name, "FAILED", failure_reason
                 ))
