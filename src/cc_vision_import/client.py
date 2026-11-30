@@ -210,6 +210,15 @@ class ApiClient:
         except (AuthenticationError, ValueError):
             raise ClientError("invalid_request_data") from None
         headers.update({"Accept": "application/json", "Content-Type": "application/json"})
+
+        # Preserve the original Cyber Controller Device importer
+        # asynchronous request capability.
+        if (
+            self._strategy.product == "cyber-controller"
+            and method == HttpMethod.POST
+            and segments == ("mgmt", "system", "config", "tree", "device")
+        ):
+            headers["supportasync"] = "true"
         try:
             response = self._send(
                 method, segments, headers=headers, body=body, expect_json=expect_json,
