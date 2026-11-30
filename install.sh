@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 
-VERSION="0.8.0"
+VERSION="0.8.1"
 IMAGE="ccv-core:${VERSION}"
 BASE_IMAGE="python:3.13-slim"
 
