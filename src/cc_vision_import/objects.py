@@ -453,6 +453,7 @@ def import_objects(
             ),
             tls_exception_authorized=tls_exception_authorized,
             connection_factory=connection_factory, allow_live=allow_live,
+            diagnose_failures=allow_live,
         )
         with client:
             step = "destination_hierarchy"
@@ -468,7 +469,13 @@ def import_objects(
                 _text(destination[0].get("id"), "destination_root"),
             }
             step = "objects"
-            for kind, row in objects:
+            for index, (kind, row) in enumerate(objects, 1):
+                if allow_live:
+                    print(
+                        f"[{index}/{len(objects)}] "
+                        f"Processing {kind}: {row['name']!r}",
+                        flush=True,
+                    )
                 identity = _text(row.get("id"), "objects")
                 parent = mapping.get(_text(row.get("parentOrmID"), "objects"))
                 if parent is None:
@@ -510,9 +517,17 @@ def import_objects(
                     results.append(ObjectImportResult(kind, identity, "FAILED", reason))
                     if error.code == "destination_root_changed":
                         raise
+                    if posted:
+                        error_code = "unconfirmed_object_write"
+                        failed_step = "object_creation_or_readback"
+                        break
                 except RecursionError:
                     reason = ("destination_outcome_uncertain:" if posted else "") + "hierarchy_too_deep"
                     results.append(ObjectImportResult(kind, identity, "FAILED", reason))
+                    if posted:
+                        error_code = "unconfirmed_object_write"
+                        failed_step = "object_creation_or_readback"
+                        break
     except (ClientError, ExportError, ImportError) as error:
         error_code = error.code
         failed_step = (

@@ -250,7 +250,7 @@ class LegacyObjectImportTests(OfflineTestCase):
         ]
         self.assertEqual(self.run_import().objects[2].reason, "ambiguous_destination_device")
 
-    def test_failed_parent_prevents_dependents_and_unrelated_branch_continues(self):
+    def test_uncertain_site_write_stops_all_remaining_writes(self):
         self.data["sites"].append({
             "id": "src-independent", "name": "Independent Branch",
             "parentOrmID": "src-root-41", "parent_site_name": "Export Canopy",
@@ -262,12 +262,84 @@ class LegacyObjectImportTests(OfflineTestCase):
             return original(path, payload, **kwargs)
         self.client.post.side_effect = fail_one
         result = self.run_import()
-        statuses = {item.source_id: item.status for item in result.objects}
-        self.assertEqual(statuses["src-independent"], "SUCCESS")
-        self.assertEqual(statuses["src-site-43"], "FAILED")
-        self.assertEqual(statuses["src-device-45"], "FAILED")
-        self.assertEqual(statuses["src-device-44"], "SUCCESS")
-        self.assertEqual(self.client.post.call_count, 3)
+        self.assertEqual(result.status, "FAILED")
+        self.assertEqual(result.error_code, "unconfirmed_object_write")
+        self.assertEqual(
+            result.failed_step, "object_creation_or_readback"
+        )
+
+        self.assertEqual(len(result.objects), 5)
+        self.assertTrue(
+            all(item.status == "FAILED" for item in result.objects)
+        )
+
+        self.assertEqual(
+            result.objects[0].reason,
+            "destination_outcome_uncertain:indeterminate_write_outcome",
+        )
+
+        for item in result.objects[1:]:
+            self.assertEqual(
+                item.reason,
+                "not_processed:unconfirmed_object_write",
+            )
+
+        self.client.post.assert_called_once()
+        self.assertEqual(
+            self.client.post.call_args.args[1]["name"],
+            "Upper Branch",
+        )
+
+    def test_uncertain_device_write_stops_remaining_devices(self):
+        original = self.create
+
+        def fail_device(path, payload, **kwargs):
+            if path[-1] == "device":
+                raise ClientError(
+                    "indeterminate_write_outcome",
+                    indeterminate=True,
+                )
+            return original(path, payload, **kwargs)
+
+        self.client.post.side_effect = fail_device
+
+        result = self.run_import()
+
+        self.assertEqual(result.status, "FAILED")
+        self.assertEqual(
+            result.error_code, "unconfirmed_object_write"
+        )
+
+        sites = [
+            item for item in result.objects
+            if item.object_type == "Site"
+        ]
+
+        devices = [
+            item for item in result.objects
+            if item.object_type == "Device"
+        ]
+
+        self.assertTrue(
+            all(item.status == "SUCCESS" for item in sites)
+        )
+
+        self.assertEqual(len(devices), 2)
+        self.assertEqual(
+            devices[0].reason,
+            "destination_outcome_uncertain:indeterminate_write_outcome",
+        )
+        self.assertEqual(
+            devices[1].reason,
+            "not_processed:unconfirmed_object_write",
+        )
+
+        device_posts = [
+            call for call in self.client.post.call_args_list
+            if call.args[0][-1] == "device"
+        ]
+
+        self.assertEqual(len(device_posts), 1)
 
     def test_async_acknowledgement_requires_readback_and_can_complete_later(self):
         before = copy.deepcopy(self.destination)

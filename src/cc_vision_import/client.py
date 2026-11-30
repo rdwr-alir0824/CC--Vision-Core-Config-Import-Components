@@ -65,6 +65,7 @@ class ApiClient:
         tls_exception_authorized: bool = False,
         connection_factory: ConnectionFactory | None = None,
         allow_live: bool = False,
+        diagnose_failures: bool = False,
     ) -> None:
         if not isinstance(config, ControllerConfig) or type(tls_exception_authorized) is not bool:
             raise ClientError("invalid_configuration")
@@ -104,6 +105,7 @@ class ApiClient:
             self._backend = StdlibHttpBackend(
                 authorization=authorization, max_response_bytes=16 * 1024 * 1024,
                 connection_factory=connection_factory, allow_live=allow_live,
+                diagnose_failures=diagnose_failures,
                 session_tls_policy=policy if not policy.verify else None,
             )
         except (ValueError, TypeError, ContractValidationError):
