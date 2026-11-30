@@ -22,7 +22,10 @@ from .ldap_permissions import (
 )
 from .contracts import JsonValue
 from .credentials import CredentialError
-from .credential_cli import modify_exported_credentials
+from .credential_cli import (
+    modify_exported_credentials,
+    read_package_input,
+)
 from .files import JsonFileError
 from .http_backend import ConnectionFactory
 from .objects import (
@@ -608,8 +611,11 @@ def _choose_import_file(
 def _read_import(
     reader: Callable[[str], str],
     output: Callable[[str], None],
+    *,
+    path: Path | None = None,
 ) -> tuple[Path, dict[str, JsonValue] | None, ImportSummary]:
-    path = _choose_import_file(reader, output)
+    if path is None:
+        path = _choose_import_file(reader, output)
     source_root: dict[str, JsonValue] | None = None
 
     try:
@@ -628,6 +634,19 @@ def _read_import(
         summary = inspect_import(path, source_root=source_root)
 
     return path, source_root, summary
+
+
+def _read_credential_input(reader, output):
+    path = _choose_import_file(reader, output)
+
+    package = read_package_input(path)
+
+    if package is not None:
+        return package
+
+    return _read_import(
+        reader, output, path=path
+    )
 
 
 def _import(
@@ -1129,7 +1148,7 @@ def main(
                         navigation,
                         password_reader,
                         output,
-                        lambda: _read_import(navigation, output),
+                        lambda: _read_credential_input(navigation, output),
                         BackToPrevious,
                     )
 

@@ -21,7 +21,7 @@ from .migration_assessment import (
 )
 
 
-APPLICATION_VERSION = "0.8.4"
+APPLICATION_VERSION = "0.9.0"
 
 CANDIDATES = {
     "CREATE", "DEPENDENCY_PENDING", "REVIEW_REQUIRED",

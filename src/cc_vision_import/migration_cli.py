@@ -610,6 +610,7 @@ def application_info(output):
     output("Supported product families: Vision and Cyber Controller")
     output("Components: " + ", ".join(COMPONENTS))
     output("Individual and integrated migration workflows.")
+    output("Offline Device credential modification for both file formats.")
     output("Read-only compatibility assessment.")
     output("Explicit authorization before integrated creation.")
     output("No automatic rollback.")
