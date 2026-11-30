@@ -62,16 +62,53 @@ def build_payload(record):
     return payload
 
 
-def equivalent(first, second):
-    def canonical(record):
-        return json.dumps(
-            build_payload(record),
-            sort_keys=True,
-            ensure_ascii=False,
-            allow_nan=False,
-        )
+def _comparison_records(first, second, destination_creator=None):
+    expected = build_payload(first)
+    actual = build_payload(second)
 
-    return canonical(first) == canonical(second)
+    original_creator = expected.get("taskCreatorUserName")
+    actual_creator = actual.get("taskCreatorUserName")
+
+    if (
+        isinstance(destination_creator, str)
+        and destination_creator.strip()
+        and isinstance(original_creator, str)
+        and original_creator.strip()
+        and actual_creator == destination_creator
+    ):
+        expected["taskCreatorUserName"] = destination_creator
+
+    return expected, actual
+
+
+def _canonical(value):
+    return json.dumps(
+        value,
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+
+
+def difference_fields(first, second, *, destination_creator=None):
+    expected, actual = _comparison_records(
+        first, second, destination_creator
+    )
+
+    return tuple(
+        key for key in sorted(expected.keys() | actual.keys())
+        if key not in expected
+        or key not in actual
+        or _canonical(expected[key]) != _canonical(actual[key])
+    )
+
+
+def equivalent(first, second, *, destination_creator=None):
+    expected, actual = _comparison_records(
+        first, second, destination_creator
+    )
+
+    return _canonical(expected) == _canonical(actual)
 
 
 def select_records(records, indices=None):

@@ -119,28 +119,47 @@ def task_index(records):
     return result
 
 
-def assess_task(record, existing, destination, source=None):
+def assess_task(
+    record, existing, destination, source=None,
+    *, destination_creator=None,
+):
     name = record["name"]
 
     try:
         payload = build_payload(record)
     except SchedulerError:
         return SchedulerResult(
-            name, "UNSUPPORTED", "invalid_or_unqualified_structure"
+            name,
+            "UNSUPPORTED",
+            "invalid_or_unqualified_structure",
         )
 
     identity = name.casefold()
 
     if identity in existing:
         try:
-            matches = equivalent(payload, existing[identity])
+            exact = equivalent(payload, existing[identity])
+
+            matches = exact or equivalent(
+                payload,
+                existing[identity],
+                destination_creator=destination_creator,
+            )
+
         except SchedulerError:
+            exact = False
             matches = False
 
+        if matches:
+            return SchedulerResult(
+                name,
+                "SKIPPED",
+                "already_exists" if exact
+                else "already_exists_destination_creator",
+            )
+
         return SchedulerResult(
-            name,
-            "SKIPPED" if matches else "CONFLICT",
-            "already_exists" if matches else "different_configuration",
+            name, "CONFLICT", "different_configuration"
         )
 
     issue = configuration_issue(payload)

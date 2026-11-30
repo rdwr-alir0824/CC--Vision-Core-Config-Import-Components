@@ -70,15 +70,26 @@ def export_tasks(
     return len(records)
 
 
+from .scheduler_schema import difference_fields
+from .scheduler_compatibility import KNOWN_FIELDS
+
+
 def import_tasks(
     config, input_path, *,
     indices=None,
     assessment_only=True,
+    accept_creator_reassignment=False,
     confirm=None,
     tls_exception_authorized=False,
     connection_factory=None,
     allow_live=False,
 ):
+    destination_creator = (
+        config.username
+        if accept_creator_reassignment
+        else None
+    )
+
     records, source_devices = read_backup(input_path)
     records = select_records(records, indices)
 
@@ -121,7 +132,10 @@ def import_tasks(
         )
 
         plan = tuple(
-            assess_task(row, existing, destination, source)
+            assess_task(
+                row, existing, destination, source,
+                destination_creator=destination_creator,
+            )
             for row in records
         )
 
@@ -155,14 +169,16 @@ def import_tasks(
             name = record["name"]
             identity = name.casefold()
 
+            failure_reason = "prewrite_discovery_not_confirmed"
+
             try:
-                # Refresh existing tasks before creating.
                 current = task_index(
                     native_records(client.get(SCHEDULER_PATH))
                 )
 
                 check = assess_task(
-                    record, current, destination, source
+                    record, current, destination, source,
+                    destination_creator=destination_creator,
                 )
 
                 if check.status != "CREATE":
@@ -171,11 +187,15 @@ def import_tasks(
 
                 payload = build_payload(record)
 
+                failure_reason = "post_not_confirmed"
+
                 client.post(
                     SCHEDULER_PATH,
                     payload,
                     expect_json=False,
                 )
+
+                failure_reason = "readback_request_not_confirmed"
 
                 current = task_index(
                     native_records(client.get(SCHEDULER_PATH))
@@ -183,20 +203,57 @@ def import_tasks(
 
                 actual = current.get(identity)
 
-                if actual is None or not equivalent(payload, actual):
-                    raise SchedulerError(
-                        "Created task could not be verified."
+                if actual is None:
+                    failure_reason = (
+                        "created_task_missing_from_readback"
                     )
+
+                    raise SchedulerError(
+                        "Created task missing from readback."
+                    )
+
+                failure_reason = (
+                    "readback_configuration_not_confirmed"
+                )
+
+                exact = equivalent(payload, actual)
+
+                differences = difference_fields(
+                    payload,
+                    actual,
+                    destination_creator=destination_creator,
+                )
+
+                if differences:
+                    fields = sorted({
+                        field if field in KNOWN_FIELDS
+                        else "unknown_configuration_field"
+                        for field in differences
+                    })
+
+                    failure_reason = (
+                        "readback_configuration_difference:"
+                        + ",".join(fields)
+                    )
+
+                    raise SchedulerError(
+                        "Created task configuration differs."
+                    )
+
+                verified_reason = (
+                    "verified" if exact
+                    else "verified_destination_creator"
+                )
 
             except (ClientError, SchedulerError):
                 results.append(SchedulerResult(
-                    name, "FAILED",
-                    "write_or_readback_not_confirmed",
+                    name, "FAILED", failure_reason
                 ))
 
                 results.extend(
                     SchedulerResult(
-                        row["name"], "NOT_ATTEMPTED",
+                        row["name"],
+                        "NOT_ATTEMPTED",
                         "previous_operation_unconfirmed",
                     )
                     for row in pending[index + 1:]
@@ -204,8 +261,8 @@ def import_tasks(
 
                 break
 
-            results.append(
-                SchedulerResult(name, "SUCCESS", "verified")
-            )
+            results.append(SchedulerResult(
+                name, "SUCCESS", verified_reason
+            ))
 
         return tuple(results)

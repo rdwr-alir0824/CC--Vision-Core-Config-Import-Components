@@ -1,4 +1,4 @@
-﻿"""Interactive Scheduler export and migration workflow."""
+"""Interactive Scheduler export and migration workflow."""
 
 from collections import Counter
 from dataclasses import replace
@@ -115,27 +115,13 @@ def export_menu(
         reader, password_reader, output, source=True
     )
 
-    output("1. Native Scheduler JSON")
-    output("2. Enhanced migration JSON (recommended)")
+    enhanced = True
 
-    choice = reader("Export format [2]: ").strip()
+    version = reader(
+        "Source software version [unknown]: "
+    ).strip() or None
 
-    if choice not in ("", "1", "2"):
-        raise SchedulerError("Invalid export format.")
-
-    enhanced = choice != "1"
-
-    version = None
-
-    if enhanced:
-        version = reader(
-            "Source software version [unknown]: "
-        ).strip() or None
-
-    default = (
-        "scheduler_migration.json"
-        if enhanced else "scheduler_backup.json"
-    )
+    default = "scheduler_migration.json"
 
     filename = reader(
         f"Scheduler output filename [{default}]: "
@@ -256,6 +242,29 @@ def import_menu(
     output("Unqualified references will not be rewritten.")
     output("Automatic rollback is not supported.")
 
+    output(
+        "The destination may assign the authenticated API account "
+        "as task creator."
+    )
+
+    output(
+        "Creator reassignment may affect task execution permissions."
+    )
+
+    accept_creator_reassignment = confirm_fn(
+        reader,
+        "Accept destination API account as task creator? [y/N]: ",
+    )
+
+    output(
+        "Creator policy: "
+        + (
+            "Authorized destination API identity"
+            if accept_creator_reassignment
+            else "Strict original creator comparison"
+        )
+    )
+
     if not confirm_fn(
         reader, "Proceed to destination discovery? [y/N]: "
     ):
@@ -307,6 +316,7 @@ def import_menu(
             path,
             indices=indices,
             assessment_only=assessment_only,
+            accept_creator_reassignment=accept_creator_reassignment,
             confirm=None if assessment_only else confirm_plan,
             tls_exception_authorized=tls_authorized,
             connection_factory=factory,
