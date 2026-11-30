@@ -67,7 +67,7 @@ export DOCKER_HOST="unix:///var/run/docker.sock"
 docker info >/dev/null 2>&1 \
     || fail "Cannot access the Docker daemon."
 
-export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.8.2}"
+export CCV_CORE_IMAGE="${CCV_CORE_IMAGE:-ccv-core:0.8.3}"
 
 DATA_DIR="${CCV_CORE_DATA_DIR:-../ccv-runtime/core}"
 

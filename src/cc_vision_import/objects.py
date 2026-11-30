@@ -427,12 +427,15 @@ def import_objects(
     connection_factory: ConnectionFactory | None = None,
     allow_live: bool = False,
     confirm_destination: Callable[[ImportSummary], bool] | None = None,
+    approve_create: Callable[[str, str], bool] | None = None,
 ) -> ImportResult:
     """Validate a portable file, then map its root to the explicitly selected tree."""
     if tree not in ("Physical", "Organization"):
         raise ImportError("invalid_tree_selection", "configuration")
     if confirm_destination is not None and not callable(confirm_destination):
         raise ImportError("invalid_confirmation_callback", "configuration")
+    if approve_create is not None and not callable(approve_create):
+        raise ImportError("invalid_creation_callback", "configuration")
     root, sites, devices = _load_import(input_path, source_root)
     source_paths = _site_paths(root, sites)
     expected_paths = set(source_paths.values())
@@ -470,6 +473,14 @@ def import_objects(
             }
             step = "objects"
             for index, (kind, row) in enumerate(objects, 1):
+                if (
+                    approve_create is not None
+                    and results
+                    and results[-1].status == "FAILED"
+                ):
+                    raise ImportError(
+                        "previous_object_failed", "objects"
+                    )
                 if allow_live:
                     print(
                         f"[{index}/{len(objects)}] "
@@ -486,6 +497,12 @@ def import_objects(
                     match = _find_destination(kind, row, parent, destination, expected_paths)
                     status: Literal["SUCCESS", "SKIPPED"] = "SKIPPED"
                     if match is None:
+                        if (
+                            approve_create is not None
+                            and approve_create(kind, identity) is not True
+                        ):
+                            raise ImportError("creation_not_authorized", "matching")
+
                         payload: dict[str, JsonValue] = {"name": row["name"], "parentOrmID": parent}
                         if kind == "Device":
                             access = deepcopy(_object(row.get("deviceAccess"), "deviceAccess"))

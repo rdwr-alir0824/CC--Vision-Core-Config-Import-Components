@@ -21,7 +21,7 @@ class ComposeDeploymentTests(OfflineTestCase):
         self.environment = {
             "CCV_VISION_URL": "https://vision.example.invalid",
             "CCV_DESTINATION_URL": "https://destination.example.invalid",
-            "CCV_DESTINATION_VERSION": "10.8.2",
+            "CCV_DESTINATION_VERSION": "10.8.3",
         }
 
     def test_core_service_configuration(self):
@@ -31,7 +31,7 @@ class ComposeDeploymentTests(OfflineTestCase):
         self.assertEqual(service["profiles"], ["core"])
         self.assertEqual(
             service["image"],
-            "${CCV_CORE_IMAGE:-ccv-core:0.8.2}",
+            "${CCV_CORE_IMAGE:-ccv-core:0.8.3}",
         )
         self.assertEqual(
             service["build"],
@@ -136,6 +136,7 @@ class ComposeDeploymentTests(OfflineTestCase):
             "migration_package.py",
             "migration_export.py",
             "migration_assessment.py",
+            "migration_execution.py",
         })
 
         self.assertEqual(included, required)

@@ -35,6 +35,7 @@ COPY src/cc_vision_import/__init__.py \
     src/cc_vision_import/migration_package.py \
     src/cc_vision_import/migration_export.py \
     src/cc_vision_import/migration_assessment.py \
+    src/cc_vision_import/migration_execution.py \
      src/cc_vision_import/objects.py \
      src/cc_vision_import/tls_policy.py \
      src/cc_vision_import/transport.py \

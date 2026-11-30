@@ -44,7 +44,7 @@ from .migration_package import (
 )
 
 
-APPLICATION_VERSION = "0.8.2"
+APPLICATION_VERSION = "0.8.3"
 
 TREE_COMPONENTS = {
     "physical": "Physical",
@@ -224,6 +224,60 @@ def projected_device_index(destination, candidates):
             projected[name] = [dict(candidate)]
 
     return projected
+
+
+def guard_cross_tree(rows, sources, trees):
+    """Reject ambiguous cross-tree Device creation candidates."""
+
+    records = {
+        (component, device["id"]): device
+        for component, (_, _, devices) in sources.items()
+        for device in devices
+    }
+
+    names = Counter(row["name"] for row in records.values())
+    addresses = Counter(
+        row["managementIp"] for row in records.values()
+    )
+
+    actual = destination_device_index(trees)
+
+    actual_addresses = {
+        row["managementIp"]
+        for devices in actual.values()
+        for row in devices
+    }
+
+    checked = []
+    candidates = []
+
+    for row in rows:
+        if (
+            row.object_type == "Device"
+            and row.status in ("CREATE", "DEPENDENCY_PENDING")
+        ):
+            device = records[(row.component, row.identity)]
+
+            if (
+                names[device["name"]] > 1
+                or addresses[device["managementIp"]] > 1
+                or device["name"] in actual
+                or device["managementIp"] in actual_addresses
+            ):
+                row = replace(
+                    row,
+                    status="CONFLICT",
+                    reason="cross_tree_device_identity_requires_review",
+                )
+            else:
+                candidates.append({
+                    field: device[field]
+                    for field in IDENTITY_FIELDS
+                })
+
+        checked.append(row)
+
+    return checked, candidates
 
 
 def assess_ldap(source, destination):
@@ -429,7 +483,7 @@ def assess_migration_package(
             for name in sources
         }
 
-        if scheduler_source is not None:
+        if required_trees or scheduler_source is not None:
             required_trees.update(
                 ("Physical", "Organization")
             )
@@ -482,6 +536,11 @@ def assess_migration_package(
 
                 rows.extend(result)
                 candidates.extend(planned)
+
+            if sources:
+                rows, candidates = guard_cross_tree(
+                    rows, sources, trees
+                )
 
             if ldap_source is not None:
                 phase = "ldap_assessment"
@@ -548,6 +607,14 @@ def assess_migration_package(
         "package_sha256": package["sha256"],
         "destination_product": product,
         "destination_version": destination_version,
+        "destination_origin": getattr(config, "origin", None),
+        "destination_roots": {
+            tree: {
+                "id": data[0]["id"],
+                "name": data[0]["name"],
+            }
+            for tree, data in trees.items()
+        },
         "assessment_only": True,
         "configuration_writes": 0,
         "requires_revalidation": True,

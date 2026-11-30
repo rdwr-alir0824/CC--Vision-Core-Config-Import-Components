@@ -26,7 +26,7 @@ from .migration_package import (
 )
 
 
-APPLICATION_VERSION = "0.8.2"
+APPLICATION_VERSION = "0.8.3"
 
 
 class MigrationExportError(ValueError):
