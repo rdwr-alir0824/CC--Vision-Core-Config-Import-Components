@@ -31,7 +31,7 @@ class ComposeDeploymentTests(OfflineTestCase):
         self.assertEqual(service["profiles"], ["core"])
         self.assertEqual(
             service["image"],
-            "${CCV_CORE_IMAGE:-ccv-core:0.6.5}",
+            "${CCV_CORE_IMAGE:-ccv-core:0.7.0}",
         )
         self.assertEqual(
             service["build"],
@@ -123,6 +123,14 @@ class ComposeDeploymentTests(OfflineTestCase):
             if token.startswith("src/cc_vision_import/")
             and token.endswith(".py")
         }
+
+        required.update({
+            "scheduler.py",
+            "scheduler_schema.py",
+            "scheduler_references.py",
+            "scheduler_compatibility.py",
+            "scheduler_cli.py",
+        })
 
         self.assertEqual(included, required)
 

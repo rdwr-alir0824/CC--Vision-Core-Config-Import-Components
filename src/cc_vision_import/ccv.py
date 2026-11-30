@@ -11,6 +11,8 @@ from pathlib import Path
 from .tls_policy import TLSPolicyError, exceptions_allowed
 from .config import ConfigError, ControllerConfig
 from .client import ClientError
+from .scheduler_schema import SchedulerError
+from .scheduler_cli import export_menu, import_menu
 from .ldap_permissions import (
     LdapError,
     export_permissions,
@@ -34,8 +36,8 @@ MENU = """CC-Vision Core Config Import Components
 3. Modify exported credentials
 4. Export LDAP configuration
 5. Import LDAP configuration
-6. Export Scheduler configuration (Not implemented)
-7. Import Scheduler configuration (Not implemented)
+6. Export Scheduler configuration
+7. Import Scheduler configuration
 8. Exit"""
 
 
@@ -785,6 +787,30 @@ def _ldap_connection_review(output, config):
     )
 
 
+def _export_scheduler(
+    reader, password_reader, output, factory, allow_live,
+):
+    return export_menu(
+        reader, password_reader, output, factory, allow_live,
+        config_fn=_config,
+        path_fn=_path,
+        confirm_fn=_confirm,
+        review_fn=_ldap_connection_review,
+    )
+
+
+def _import_scheduler(
+    reader, password_reader, output, factory, allow_live,
+):
+    return import_menu(
+        reader, password_reader, output, factory, allow_live,
+        config_fn=_config,
+        choose_file=_choose_import_file,
+        confirm_fn=_confirm,
+        review_fn=_ldap_connection_review,
+    )
+
+
 def _export_ldap(
     reader, password_reader, output, factory, allow_live,
 ):
@@ -1061,9 +1087,7 @@ def main(
             if choice == "8":
                 output("Goodbye.")
                 return 0
-            if choice in ("6", "7"):
-                output("Not implemented. No network requests or file changes performed.")
-            elif choice == "3":
+            if choice == "3":
                 try:
                     output(
                         "Navigation: :back, :cancel "
@@ -1099,7 +1123,7 @@ def main(
                 except OSError:
                     output("Cannot access selected credential files.")
 
-            elif choice in ("1", "2", "4", "5"):
+            elif choice in ("1", "2", "4", "5", "6", "7"):
                 try:
                     live_authorized = args.allow_live
 
@@ -1122,10 +1146,12 @@ def main(
                         "2": _import,
                         "4": _export_ldap,
                         "5": _import_ldap,
+                        "6": _export_scheduler,
+                        "7": _import_scheduler,
                     }
 
                     if (
-                        choice in ("4", "5")
+                        choice in ("4", "5", "6", "7")
                         and not live_authorized
                         and connection_factory is None
                     ):
@@ -1157,11 +1183,11 @@ def main(
                     output(f"Invalid input: {error}")
                 except ConfigError:
                     output("Invalid controller settings or credentials.")
-                except (LdapError, JsonFileError) as error:
-                    output(f"LDAP validation failed: {error}")
+                except (LdapError, SchedulerError, JsonFileError) as error:
+                    output(f"{'Scheduler' if choice in ('6', '7') else 'LDAP'} validation failed: {error}")
                 except ClientError:
                     output(
-                        "LDAP API operation failed. "
+                        ("Scheduler" if choice in ("6", "7") else "LDAP") + " API operation failed. "
                         "Check controller access and configuration."
                     )
                 except (ExportError, ImportError) as error:

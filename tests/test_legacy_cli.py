@@ -623,8 +623,8 @@ class LegacyCliTests(OfflineTestCase):
             "3. Modify exported credentials\n"
             "4. Export LDAP configuration\n"
             "5. Import LDAP configuration\n"
-            "6. Export Scheduler configuration (Not implemented)\n"
-            "7. Import Scheduler configuration (Not implemented)\n8. Exit"
+            "6. Export Scheduler configuration\n"
+            "7. Import Scheduler configuration\n8. Exit"
         )
         self.assertEqual(MENU, expected)
         output = self.run_menu(["8"])
@@ -922,16 +922,29 @@ class LegacyCliTests(OfflineTestCase):
         self.exporter.assert_not_called()
         self.importer.assert_not_called()
 
-    def test_unimplemented_options_have_no_operations_or_file_changes(self):
+    def test_scheduler_offline_has_no_operations_or_file_changes(self):
         before = self.input_path.read_bytes()
-        with patch("cc_vision_import.ccv._config") as config:
+        files_before = sorted(self.directory.iterdir())
+
+        with (
+            patch("cc_vision_import.ccv._config") as config,
+            patch("cc_vision_import.ccv._export_scheduler") as exporter,
+            patch("cc_vision_import.ccv._import_scheduler") as importer,
+        ):
             output = self.run_menu(["6", "7"])
+
         config.assert_not_called()
+        exporter.assert_not_called()
+        importer.assert_not_called()
+
         self.exporter.assert_not_called()
         self.importer.assert_not_called()
+
         self.assertEqual(self.input_path.read_bytes(), before)
-        self.assertEqual(list(self.directory.iterdir()), [self.input_path])
-        self.assertEqual(output.count("No network requests or file changes performed"), 2)
+        self.assertEqual(
+            sorted(self.directory.iterdir()), files_before
+        )
+        self.assertIn("Goodbye.", output)
 
     def test_import_numeric_file_selection(self):
         inputs = self.import_inputs()

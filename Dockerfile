@@ -24,6 +24,11 @@ COPY src/cc_vision_import/__init__.py \
      src/cc_vision_import/files.py \
      src/cc_vision_import/http_backend.py \
      src/cc_vision_import/ldap_permissions.py \
+     src/cc_vision_import/scheduler.py \
+     src/cc_vision_import/scheduler_schema.py \
+     src/cc_vision_import/scheduler_references.py \
+     src/cc_vision_import/scheduler_compatibility.py \
+     src/cc_vision_import/scheduler_cli.py \
      src/cc_vision_import/objects.py \
      src/cc_vision_import/tls_policy.py \
      src/cc_vision_import/transport.py \
