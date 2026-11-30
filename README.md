@@ -1,5 +1,172 @@
 # CC-Vision Master
 
+## CCV Core - First Deployment Quick Start
+
+CCV Core runs directly in a dedicated Docker container on
+APSolute Vision and Cyber Controller appliances.
+No external utility server is required.
+
+### 1. Prerequisites
+
+- Authorized administrator access.
+- Linux x86_64 appliance.
+- Existing Docker Engine and Git.
+- Access to the local Docker daemon.
+- Sufficient available storage.
+- Approved Python base image: `python:3.13-slim`.
+
+Docker Compose and host Python installation are not required.
+
+### 2. Prepare the deployment directory
+
+On a fresh appliance, the scripts directory may not exist.
+
+Verify that appliance storage is available:
+
+~~~bash
+ls -ld /opt/radware/storage
+~~~
+
+Create the deployment directory:
+
+~~~bash
+mkdir -p /opt/radware/storage/scripts
+cd /opt/radware/storage/scripts
+~~~
+
+### 3. Clone the application
+
+For development and lab qualification:
+
+~~~bash
+git clone -b develop/ccv-core https://github.com/rdwr-alir0824/CC--Vision-Core-Config-Import-Components.git ccv-core
+cd ccv-core
+git log -1 --oneline
+~~~
+
+Production deployments must use an approved release revision.
+
+### 4. Check deployment compatibility
+
+~~~bash
+./install.sh --check
+~~~
+
+### 5. Install CCV Core
+
+If the required Python base image is available locally:
+
+~~~bash
+./install.sh
+~~~
+
+On a fresh appliance, the installer may report:
+
+> [FAIL] Base image unavailable. Use an approved image upload or --allow-pull.
+
+If external downloads are authorized:
+
+~~~bash
+./install.sh --allow-pull
+~~~
+
+For restricted environments, export the approved base image
+from a trusted Docker host:
+
+~~~bash
+docker save -o python-3.13-slim.tar python:3.13-slim
+sha256sum python-3.13-slim.tar
+~~~
+
+Transfer the archive securely and verify its checksum and
+approved image identity before loading it.
+
+On the destination appliance:
+
+~~~bash
+docker load -i python-3.13-slim.tar
+cd /opt/radware/storage/scripts/ccv-core
+./install.sh
+~~~
+
+Do not replace existing approved images without authorization.
+
+### 6. Verify installation
+
+~~~bash
+docker image ls ccv-core
+./ccv-core.sh --offline
+~~~
+
+Verify the application menu and select option 8 to exit.
+
+For normal operation:
+
+~~~bash
+./ccv-core.sh
+~~~
+
+Live API operations require explicit operator authorization.
+TLS certificate verification is enabled by default.
+
+### 7. Runtime directories
+
+| Directory | Purpose |
+| --- | --- |
+| `/opt/radware/storage/scripts/ccv-core/` | Application |
+| `/opt/radware/storage/scripts/ccv-core-incoming/` | Incoming uploads |
+| `/opt/radware/storage/scripts/ccv-runtime/core/` | Runtime files and exports |
+
+The installer creates and validates the protected directories.
+
+### 8. File transfer using WinSCP
+
+Download exported files from the runtime directory.
+
+Upload incoming JSON or INI files to the incoming directory,
+not directly into the runtime directory.
+
+Prepare uploaded files:
+
+~~~bash
+cd /opt/radware/storage/scripts/ccv-core
+./ccv-core.sh --prepare-file configuration.json
+./ccv-core.sh --prepare-file credentials.ini
+~~~
+
+Prepared files have ownership 10001:10001 and permissions 600.
+Original uploaded files are preserved.
+Existing destination files are not overwritten.
+
+Protect all exported configurations and credential files.
+
+### 9. Subsequent updates
+
+For approved development and lab updates:
+
+~~~bash
+cd /opt/radware/storage/scripts/ccv-core
+git pull --ff-only origin develop/ccv-core && ./install.sh
+~~~
+
+Preserve previous application images and configuration exports.
+
+### 10. Deployment boundaries
+
+- No appliance operating system upgrades.
+- No additional operating system packages.
+- No Docker Engine or Compose upgrades.
+- No changes to vendor-managed containers.
+- No changes to appliance networking or firewall.
+- No modifications to appliance certificate stores.
+- No privileged application containers.
+- No automatic Docker image pruning.
+
+The legacy Docker builder deprecation warning is expected
+and does not indicate an installation failure.
+
+
+
 ## Current direction: approved legacy-first redesign (2026-11-27)
 
 The active objective is a simple, generic Vision-to-Cyber Controller application
