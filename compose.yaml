@@ -2,7 +2,7 @@
   "services": {
     "ccv-core": {
       "profiles": ["core"],
-      "image": "${CCV_CORE_IMAGE:-ccv-core:0.6.3}",
+      "image": "${CCV_CORE_IMAGE:-ccv-core:0.6.4}",
       "build": {
         "context": ".",
         "target": "core"

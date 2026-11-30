@@ -3,7 +3,7 @@
 import os
 import ssl
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Self
 from urllib.parse import urlsplit
 
@@ -111,6 +111,17 @@ class ApiClient:
         except (ValueError, TypeError, ContractValidationError):
             raise ClientError("invalid_configuration_or_tls_authorization") from None
         self._transport = HttpTransport(transport_config, self._backend)
+
+        # Device registration may require a longer response budget.
+        # Preserve the same backend, session, authorization and TLS policy.
+        self._device_transport = HttpTransport(
+            replace(
+                transport_config,
+                read_timeout=180,
+                operation_timeout=240,
+            ),
+            self._backend,
+        )
         self._credentials: ResolvedCredentials | None = ResolvedCredentials(
             config.username, config.password,
         )
@@ -140,7 +151,16 @@ class ApiClient:
         headers: dict[str, str], body: bytes | None = None, expect_json: bool = True,
     ) -> HttpResponse:
         try:
-            return self._transport.request(
+            transport = self._transport
+
+            if (
+                self._strategy.product == "cyber-controller"
+                and method == HttpMethod.POST
+                and segments == ("mgmt", "system", "config", "tree", "device")
+            ):
+                transport = self._device_transport
+
+            return transport.request(
                 method, segments, headers=headers, body=body, expect_json=expect_json,
             )
         except TransportError as error:
