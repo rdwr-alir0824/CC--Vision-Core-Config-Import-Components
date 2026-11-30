@@ -154,7 +154,7 @@ class PackageCredentialTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            prepared["application_version"], "0.9.0"
+            prepared["application_version"], "0.9.1"
         )
 
         for component in ("physical", "organization"):

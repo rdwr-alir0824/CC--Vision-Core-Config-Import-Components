@@ -101,7 +101,7 @@ class MigrationCliTests(unittest.TestCase):
     def test_menu_info_available_offline(self):
         output = self.run_cli(["12"], argv=[])
 
-        self.assertIn("Application version: 0.9.0", output)
+        self.assertIn("Application version: 0.9.1", output)
         self.assertIn("13. Exit", output)
         self.password.assert_not_called()
 
@@ -110,7 +110,7 @@ class MigrationCliTests(unittest.TestCase):
             ["12"], argv=["--interactive-live"]
         )
 
-        self.assertIn("Application version: 0.9.0", output)
+        self.assertIn("Application version: 0.9.1", output)
 
         self.assertFalse(any(
             "Authorize live API access" in call.args[0]
