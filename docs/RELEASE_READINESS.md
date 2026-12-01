@@ -1,5 +1,187 @@
 # CCV Core - Release Readiness
 
+## Current release qualification - 2026-12-01
+
+### Authoritative application baseline
+
+- Application: CCV Core
+- Version: 0.9.2
+- Status: FUNCTIONALLY QUALIFIED FOR TESTED SCOPE
+- Branch: develop/ccv-core
+- Qualified revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
+- Functional checkpoint: checkpoint/ccv-core-v092-functional
+- Migration package schema: 1.0
+- Development status: frozen pending final release qualification.
+
+This section describes the current functional application.
+Earlier experimental architecture and qualification records
+retain their historical scope and must not be interpreted
+as the current application implementation status.
+
+### Architecture and deployment
+
+CCV Core is an interactive containerized configuration
+migration utility for APSolute Vision and Cyber Controller.
+
+The production deployment design runs the utility locally
+on each participating controller appliance. No external
+utility server is required.
+
+The application provides:
+
+- Physical and Organization Site/Device export and import.
+- Offline Device credential preparation.
+- LDAP permission export and import.
+- Scheduler configuration export and import.
+- Integrated migration package export.
+- Read-only destination compatibility assessment.
+- Controlled integrated migration execution.
+- Local package integrity inspection.
+- Individual Scheduler candidate selection.
+- Explicit authorization of uncertain Scheduler cardinality.
+- Sanitized migration diagnostics.
+
+Existing objects are not intentionally overwritten.
+Automatic rollback is not implemented.
+
+### Offline qualification
+
+- Focused regression: 255 tests.
+- Passed: 254.
+- Failed: 0.
+- Environment-related skips: 1.
+- Skip reason: Docker/Compose unavailable on Windows.
+- Additional mocked TLS diagnostic qualification: passed.
+
+A consolidated full release regression remains pending.
+
+### Live functional qualification
+
+Tested migration direction:
+
+APSolute Vision 5.4.9 -> Cyber Controller 10.15.0.2
+
+Both appliance platforms successfully executed CCV Core
+v0.9.2. The Vision image revision was verified explicitly.
+Retain the destination image revision verification with
+the final deployment evidence.
+
+Source inventory:
+
+| Component | Records |
+|---|---:|
+| Physical Sites | 0 |
+| Physical Devices | 0 |
+| Organization Sites | 30 |
+| Organization Devices | 35 |
+| LDAP permissions | 13 |
+| Scheduler tasks | 23 |
+| Total | 101 |
+
+Credential preparation:
+
+- 35 Device entries modified offline.
+- 105 CLI/HTTP/HTTPS protocol changes reported.
+- Original package SHA-256 preserved.
+- Device identities and non-access fields preserved.
+- LDAP and Scheduler components unchanged.
+- Modified package integrity verified.
+- Synthetic credentials were not imported into Devices.
+
+Integrated migration execution:
+
+| Result | Count |
+|---|---:|
+| SKIPPED | 79 |
+| SUCCESS | 19 |
+| EXCLUDED | 2 |
+| BLOCKED | 1 |
+| FAILED | 0 |
+| Total | 101 |
+
+Overall status: PARTIAL, as expected for the approved scope.
+
+All 19 authorized Scheduler creations succeeded, including
+nine explicitly authorized same-type Device backup tasks.
+
+ERT and GEO source candidates were intentionally excluded.
+The DefenseFlow backup task remained blocked because its
+required destination Device was missing.
+
+Independent destination validation:
+
+- All 10 final comparison checks passed.
+- Physical and Organization configuration unchanged.
+- All 36 destination Device records preserved.
+- All 13 LDAP permissions preserved.
+- Scheduler inventory increased from 3 to 22.
+- All 19 new tasks matched their source configuration
+  after the authorized creator and runtime normalization.
+- All 3 existing Scheduler configurations preserved.
+- No Scheduler tasks removed.
+- No excluded or blocked tasks created.
+
+### Qualification evidence
+
+Retain the following protected artifacts outside Git.
+
+| Artifact | File SHA-256 |
+|---|---|
+| vision-v092-qualification.json | c87526f6733f3048753a79734394b45bca916f1e7bff17ce148209aac3e6bf9d |
+| vision-v092-qualification-modified.json | 09da85665f55d64f435d7be8fa2d4ca09cb438b2273dffc638b1b92734462797 |
+| cc1015-v092-baseline.json | 471123094cff0e4fd321349c8940e5a7092fc7e834a4c8b7cdfce2d61be0a3af |
+| vision-to-cc1015-v092-assessment.json | 73701d6f1ffd3cf1b67e1fbb0ca1aa2e51a6082e018832c756d4d24ae31774dc |
+| vision-to-cc1015-v092-execution.json | a43dd58a5b142910d423a961629f529ac470b80b91f667526673da7ddffa9e93 |
+| cc1015-v092-post-migration.json | 9604259d0e4ef0f4ac4d7e7aeaf3f8e8221b5d655b23236f42184fc3a0ff8179 |
+
+These hashes identify qualification artifacts. They are
+not digital signatures or proof of source authenticity.
+
+### Final release qualification matrix
+
+| Source | Destination | Current status |
+|---|---|---|
+| Vision 5.4.9 | CC 10.10.x | Earlier individual component evidence; final integrated qualification pending |
+| Vision 5.4.9 | CC 10.12.x | Final integrated qualification pending |
+| Vision 5.4.9 | CC 10.15.x | v0.9.2 qualified against existing destination; clean creation pending |
+| CC 10.10.x | CC 10.15.x | Live integrated qualification pending |
+| CC 10.12.x | CC 10.15.x | Live integrated qualification pending |
+| CC 10.15.x | CC 10.15.x | Separate destination replication pending |
+
+Version families are qualification targets, not vendor
+certification of every patch release.
+
+### Remaining release gates
+
+- Consolidated offline release regression.
+- Fresh clean-destination integrated creation.
+- Remaining cross-version migration qualification.
+- Cyber Controller-to-Cyber Controller replication.
+- Actual Device authentication and LDAP access validation.
+- Actual execution of migrated Scheduler jobs.
+- ERT/GEO compatibility disposition.
+- Verified TLS and trusted CA configuration.
+- Appliance deployment approval and operational documentation.
+- Final release acceptance and v1.0.0 publication.
+
+Known limitations:
+
+- The original ERT API rejection remains unconfirmed.
+- Same-type cardinality is not a universal singleton rule.
+- Explicit overrides do not guarantee API compatibility.
+- Migration packages may contain plaintext credentials.
+- Reports are not durable transactional execution journals.
+- No automatic rollback or transactional snapshot guarantee.
+- Qualification requires a controlled configuration window.
+- Lab TLS exceptions do not establish controller authenticity.
+
+Production readiness is not yet claimed.
+
+---
+
+
+## Historical v0.9.1 release readiness
+
 Application version: 0.9.1
 Package schema: 1.0
 Release classification: Pre-production qualification

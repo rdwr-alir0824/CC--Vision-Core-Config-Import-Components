@@ -1,5 +1,54 @@
 # Persistent Development Tracker
 
+## Current engineering checkpoint - 2026-12-01
+
+**CCV Core v0.9.2 - FUNCTIONALLY QUALIFIED**
+
+- Revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
+- Checkpoint: checkpoint/ccv-core-v092-functional
+- Local and remote functional checkpoint verified.
+- Focused regression: 254 passed, 0 failed, 1 skipped.
+- Additional mocked TLS diagnostic qualification passed.
+- Vision 5.4.9 and CC 10.15.0.2 appliance startup passed.
+- Fresh integrated source package exported and verified.
+- Offline credential preparation: 35 Device entries,
+  105 protocol changes reported.
+- Source package transfer SHA-256 verified.
+- Read-only assessment: 21 CREATE, 79 SKIPPED,
+  1 UNRESOLVED; zero configuration writes requested.
+- Integrated execution: 19 SUCCESS, 79 SKIPPED,
+  2 EXCLUDED, 1 BLOCKED, zero failures.
+- Independent post-migration verification: 10/10 passed.
+- Existing destination configuration preserved.
+- All authorized Scheduler creations verified.
+
+Corrective release objectives completed for tested scope:
+
+- FIX-001: Individual Scheduler candidate selection.
+- FIX-002: Explicit uncertain-cardinality authorization.
+- FIX-003: Sanitized native migration diagnostics.
+- FIX-004: Export and TLS diagnostic improvements.
+
+FIX-003 failure-path and FIX-004 TLS diagnostics were
+offline-qualified. Live successful result reporting
+was demonstrated.
+
+Completed: QF-01 documentation consolidation.
+
+Current activity: QF-02 consolidated offline release regression.
+
+See [RELEASE_READINESS.md](RELEASE_READINESS.md) for
+qualification evidence, remaining limitations and the
+final release matrix.
+
+Historical development records below are retained unchanged.
+Statements about earlier mock-only or unauthorized work
+describe their respective historical checkpoints, not the
+current functional application.
+
+---
+
+
 Last updated: 2026-11-28
 
 ## CCV-LF-1E - CCV Core container integration and offline qualification

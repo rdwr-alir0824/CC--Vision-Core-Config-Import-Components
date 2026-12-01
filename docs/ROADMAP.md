@@ -1,5 +1,38 @@
 # Development Roadmap
 
+## Current release roadmap - 2026-12-01
+
+CCV Core v0.9.2 is frozen at the functional checkpoint:
+
+`checkpoint/ccv-core-v092-functional`
+
+The current qualification baseline and evidence are maintained
+in [RELEASE_READINESS.md](RELEASE_READINESS.md).
+
+| Gate | Description | Status |
+|---|---|---|
+| QF-01 | Documentation consolidation | Completed |
+| QF-02 | Consolidated offline release regression | In progress |
+| QF-03 | Fresh clean-destination integrated migration | Pending |
+| QF-04 | Cross-version and CC-to-CC qualification | Pending |
+| QF-05 | Operational validation and trusted TLS | Pending |
+| QF-06 | Release packaging and acceptance | Pending |
+| v1.0.0 | Final release publication | Pending |
+
+Development remains frozen unless qualification identifies
+a confirmed defect or a release-blocking requirement.
+
+Use fresh qualification artifacts and dedicated lab
+destinations. Do not repair historical test artifacts
+or reset an existing destination merely to repeat tests.
+
+Historical experimental milestones below remain part
+of the engineering record. They do not supersede the
+current functional application baseline.
+
+---
+
+
 ## Active roadmap - approved legacy-first redesign, 2026-11-27
 
 The simple legacy-first application is independent of the experimental
