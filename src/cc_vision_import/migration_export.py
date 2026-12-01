@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from .client import ClientError
+from .scheduler_reconciliation import SAFE_ERROR_CODES, error_detail
 from .files import load_json, JsonFileError
 
 from .objects import export_objects, ExportError
@@ -26,11 +27,68 @@ from .migration_package import (
 )
 
 
-APPLICATION_VERSION = "0.9.1"
+APPLICATION_VERSION = "0.9.2"
 
 
 class MigrationExportError(ValueError):
-    pass
+    def __init__(self, message, *, diagnostic=None):
+        super().__init__(message)
+        self.diagnostic = diagnostic
+
+
+def object_export_diagnostic(tree, result):
+    """Describe an unsuccessful export without exposing payloads."""
+
+    code = getattr(result, "error_code", None)
+    step = getattr(result, "failed_step", None)
+
+    safe_codes = SAFE_ERROR_CODES | {
+        "local_cleanup_failed",
+        "invalid_configuration",
+        "invalid_configuration_or_tls_authorization",
+        "invalid_credentials",
+        "invalid_login_session",
+        "invalid_session_state",
+        "file_write_failed",
+        "ambiguous_hierarchy_identity",
+        "ambiguous_parent_identity",
+        "missing_or_invalid_children",
+        "unsupported_tree_node",
+        "unsupported_device_children",
+    }
+
+    if not isinstance(code, str) or code not in safe_codes:
+        code = "object_export_not_confirmed"
+
+    safe_steps = {
+        "authentication",
+        "configuration",
+        "hierarchy",
+        "source_root",
+        "source_root_name",
+        "device_name",
+        "device_type",
+        "device_management_ip",
+        "file_write",
+        "session_cleanup",
+    }
+
+    if isinstance(step, str) and (
+        step.startswith("device_access[")
+        and step.endswith("]")
+    ):
+        step = "device_access"
+
+    elif isinstance(step, str) and (
+        step.startswith("site_name[")
+        and step.endswith("]")
+    ):
+        step = "site_name"
+
+    elif not isinstance(step, str) or step not in safe_steps:
+        step = "object_export"
+
+    return f"component={tree.lower()};stage={step};code={code}"
 
 
 def select_components(components=None):
@@ -181,15 +239,24 @@ def export_migration_package(
                 if (
                     not isinstance(results, dict)
                     or set(results) != set(trees)
-                    or any(
-                        result.status != "SUCCESS"
-                        or result.cleanup_failed
-                        for result in results.values()
-                    )
                 ):
                     raise MigrationExportError(
                         "Object export was not confirmed."
                     )
+
+                for tree in trees:
+                    result = results[tree]
+
+                    if (
+                        result.status != "SUCCESS"
+                        or result.cleanup_failed
+                    ):
+                        raise MigrationExportError(
+                            "Object export was not confirmed.",
+                            diagnostic=object_export_diagnostic(
+                                tree, result
+                            ),
+                        )
 
                 for name in ("physical", "organization"):
                     if name in selected:
@@ -272,11 +339,23 @@ def export_migration_package(
         JsonFileError,
         OSError,
         ValueError,
-    ):
+    ) as error:
         # Never include controller response bodies, payloads,
         # credentials or arbitrary exception messages.
+        detail = None
+
+        if isinstance(error, ClientError):
+            detail = f"component={phase};" + error_detail(error)
+
+        elif isinstance(error, MigrationExportError):
+            detail = error.diagnostic
+
+        if detail is None:
+            detail = f"component={phase};code=export_not_confirmed"
+
         raise MigrationExportError(
-            f"Migration export failed during {phase}."
+            f"Migration export failed during {phase}.",
+            diagnostic=detail,
         ) from None
 
     return package_summary(package)

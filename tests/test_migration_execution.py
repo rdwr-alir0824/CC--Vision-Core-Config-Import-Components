@@ -247,6 +247,120 @@ class MigrationExecutionTests(unittest.TestCase):
         self.assertEqual(approved, [])
         self.assertEqual(excluded[0]["status"], "BLOCKED")
 
+    def test_default_scheduler_selection(self):
+        normal = deepcopy(self.after["results"][1])
+        uncertain = deepcopy(self.after["results"][2])
+
+        uncertain["status"] = "CREATE"
+        uncertain["reason"] = engine.UNQUALIFIED_CARDINALITY
+
+        approved, excluded = engine.select_scheduler_rows(
+            [normal, uncertain]
+        )
+
+        self.assertEqual(approved, [normal])
+        self.assertEqual(excluded[0]["status"], "EXCLUDED")
+        self.assertEqual(
+            excluded[0]["reason"],
+            "unqualified_cardinality_excluded",
+        )
+
+    def test_explicit_scheduler_selection(self):
+        normal = deepcopy(self.after["results"][1])
+        uncertain = deepcopy(self.after["results"][2])
+
+        uncertain["status"] = "CREATE"
+        uncertain["reason"] = engine.UNQUALIFIED_CARDINALITY
+
+        approved, excluded = engine.select_scheduler_rows(
+            [normal, uncertain],
+            [uncertain["identity"]],
+        )
+
+        self.assertEqual(approved, [uncertain])
+        self.assertEqual(excluded[0]["reason"], "operator_excluded")
+
+    def test_selection_cannot_expand_scheduler_scope(self):
+        row = deepcopy(self.after["results"][1])
+
+        with self.assertRaises(engine.MigrationExecutionError):
+            engine.select_scheduler_rows(
+                [row], ["unexpected-identity"]
+            )
+
+    def test_default_selection_is_enforced_by_execution(self):
+        initial = deepcopy(self.report)
+        fresh = deepcopy(self.after)
+
+        initial["results"][2]["status"] = "CREATE"
+        fresh["results"][2]["status"] = "CREATE"
+        fresh["results"][2]["reason"] = (
+            engine.UNQUALIFIED_CARDINALITY
+        )
+
+        with (
+            patch.object(
+                engine, "assess_migration_package",
+                side_effect=[initial, initial, fresh],
+            ),
+            patch.object(
+                engine, "import_objects",
+                return_value=self.object_result(),
+            ),
+            patch.object(
+                engine, "import_tasks",
+                return_value=(
+                    SchedulerResult("task-one", "SUCCESS", "verified"),
+                ),
+            ) as tasks,
+        ):
+            report = self.execute()
+
+            self.assertEqual(report["status"], "PARTIAL")
+            self.assertEqual(report["counts"]["EXCLUDED"], 1)
+            self.assertEqual(tasks.call_args.kwargs["indices"], [0])
+            self.assertEqual(
+                tasks.call_args.kwargs["cardinality_overrides"],
+                set(),
+            )
+
+    def test_native_scheduler_failure_reason_preserved(self):
+        row = self.after["results"][1]
+
+        reason = (
+            "post_rejection_inventory_unchanged_policy_unqualified;"
+            "api=http_error;http=409;indeterminate=false"
+        )
+
+        result = engine.normalize_results(
+            "scheduler",
+            (SchedulerResult(row["name"], "FAILED", reason),),
+            engine.row_index([row]),
+        )
+
+        self.assertEqual(result[0]["status"], "FAILED")
+        self.assertEqual(result[0]["reason"], reason)
+
+    def test_native_unknown_failure_text_not_exposed(self):
+        row = self.after["results"][1]
+
+        result = engine.normalize_results(
+            "scheduler",
+            (
+                SchedulerResult(
+                    row["name"],
+                    "FAILED",
+                    "synthetic-sensitive-response",
+                ),
+            ),
+            engine.row_index([row]),
+        )
+
+        self.assertEqual(
+            result[0]["reason"],
+            "component_result_failed",
+        )
+
     def test_missing_result_unconfirmed(self):
         row = self.report["results"][0]
 

@@ -255,6 +255,65 @@ class MigrationExportTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
         self.assertEqual(list(self.root.iterdir()), [])
 
+    def test_object_tls_failure_diagnostic(self):
+        self.export_objects.side_effect = lambda config, outputs, **kw: {
+            tree: SimpleNamespace(
+                status="FAILED",
+                cleanup_failed=False,
+                error_code="tls_certificate_failure",
+                failed_step="authentication",
+            )
+            for tree in outputs
+        }
+
+        with self.assertRaises(engine.MigrationExportError) as caught:
+            self.export(components=("organization",))
+
+        self.assertEqual(
+            caught.exception.diagnostic,
+            "component=organization;stage=authentication;"
+            "code=tls_certificate_failure",
+        )
+
+        self.assertFalse(self.output.exists())
+        self.export_permissions.assert_not_called()
+        self.export_tasks.assert_not_called()
+
+    def test_ldap_api_failure_diagnostic(self):
+        self.export_permissions.side_effect = ClientError(
+            "http_error", status=403
+        )
+
+        with self.assertRaises(engine.MigrationExportError) as caught:
+            self.export(components=("ldap",))
+
+        self.assertEqual(
+            caught.exception.diagnostic,
+            "component=ldap;api=http_error;http=403;"
+            "indeterminate=false",
+        )
+
+        self.assertFalse(self.output.exists())
+
+    def test_unknown_object_diagnostics_are_not_exposed(self):
+        self.export_objects.side_effect = lambda config, outputs, **kw: {
+            tree: SimpleNamespace(
+                status="FAILED",
+                cleanup_failed=False,
+                error_code="synthetic-sensitive-code",
+                failed_step="synthetic-sensitive-stage",
+            )
+            for tree in outputs
+        }
+
+        with self.assertRaises(engine.MigrationExportError) as caught:
+            self.export(components=("organization",))
+
+        self.assertNotIn(
+            "synthetic-sensitive",
+            caught.exception.diagnostic,
+        )
+
     def test_missing_component_prevents_publication(self):
         self.export_objects.side_effect = lambda *a, **k: None
 

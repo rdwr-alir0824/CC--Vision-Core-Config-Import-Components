@@ -1,4 +1,4 @@
-﻿import json
+import json
 import tempfile
 import unittest
 
@@ -326,6 +326,104 @@ class SchedulerPolicyTests(unittest.TestCase):
             results[0].reason,
         )
 
+    def test_integrated_guard_blocks_existing_unqualified_type(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scheduler.json"
+            path.write_text(json.dumps([self.task]))
+
+            with patch.object(engine, "ApiClient") as factory:
+                client = factory.return_value.__enter__.return_value
+                client.get.return_value = [self.original]
+
+                results = engine.import_tasks(
+                    self.config,
+                    path,
+                    assessment_only=False,
+                    cardinality_overrides=set(),
+                    confirm=lambda plan: True,
+                )
+
+                self.assertEqual(results[0].status, "TYPE_CONFLICT")
+                client.post.assert_not_called()
+
+    def test_integrated_guard_detects_new_prewrite_type(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scheduler.json"
+            path.write_text(json.dumps([self.task]))
+
+            with patch.object(engine, "ApiClient") as factory:
+                client = factory.return_value.__enter__.return_value
+                client.get.side_effect = [
+                    [],
+                    [self.original],
+                ]
+
+                results = engine.import_tasks(
+                    self.config,
+                    path,
+                    assessment_only=False,
+                    cardinality_overrides=set(),
+                    confirm=lambda plan: True,
+                )
+
+                self.assertEqual(results[0].status, "TYPE_CONFLICT")
+                client.post.assert_not_called()
+
+    def test_integrated_guard_permits_explicit_override(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scheduler.json"
+            path.write_text(json.dumps([self.task]))
+
+            with patch.object(engine, "ApiClient") as factory:
+                client = factory.return_value.__enter__.return_value
+                client.get.side_effect = [
+                    [self.original],
+                    [self.original],
+                    [self.original, self.task],
+                ]
+
+                results = engine.import_tasks(
+                    self.config,
+                    path,
+                    assessment_only=False,
+                    cardinality_overrides={
+                        self.task["name"].casefold()
+                    },
+                    confirm=lambda plan: True,
+                )
+
+                self.assertEqual(results[0].status, "SUCCESS")
+                client.post.assert_called_once()
+
+    def test_integrated_guard_allows_same_approved_batch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scheduler.json"
+            path.write_text(json.dumps([self.task, self.second]))
+
+            with patch.object(engine, "ApiClient") as factory:
+                client = factory.return_value.__enter__.return_value
+                client.get.side_effect = [
+                    [],
+                    [],
+                    [self.task],
+                    [self.task],
+                    [self.task, self.second],
+                ]
+
+                results = engine.import_tasks(
+                    self.config,
+                    path,
+                    assessment_only=False,
+                    cardinality_overrides=set(),
+                    confirm=lambda plan: True,
+                )
+
+                self.assertEqual(
+                    [row.status for row in results],
+                    ["SUCCESS", "SUCCESS"],
+                )
+                self.assertEqual(client.post.call_count, 2)
+
     def test_snapshot_preserves_identity(self):
         changed = deepcopy(self.original)
         changed["ormID"] = "replacement-id"
@@ -338,6 +436,8 @@ class SchedulerPolicyTests(unittest.TestCase):
     def test_snapshot_ignores_volatile_state(self):
         changed = deepcopy(self.original)
         changed["taskStatus"] = {"status": "changed"}
+        changed["jobstatus"] = "changed"
+        changed["previousFeedMd5"] = "synthetic-new-hash"
 
         self.assertEqual(
             inventory_snapshot({"existing-task": self.original}),

@@ -17,6 +17,7 @@ from .scheduler_references import (
 )
 from .scheduler_compatibility import (
     SchedulerResult, task_index, assess_task,
+    UNQUALIFIED_CARDINALITY,
 )
 
 
@@ -87,6 +88,7 @@ def import_tasks(
     accept_creator_reassignment=False,
     destination_version=None,
     confirm=None,
+    cardinality_overrides=None,
     tls_exception_authorized=False,
     connection_factory=None,
     allow_live=False,
@@ -101,6 +103,17 @@ def import_tasks(
     records = select_records(records, indices)
 
     selected = task_index(records)
+
+    # None preserves the existing individual Scheduler workflow.
+    # Integrated execution always supplies an explicit authorization set.
+    guarded_cardinality = cardinality_overrides is not None
+
+    if guarded_cardinality:
+        if (
+            not isinstance(cardinality_overrides, (set, frozenset))
+            or not cardinality_overrides.issubset(selected)
+        ):
+            raise SchedulerError("Invalid cardinality authorization.")
 
     if not selected:
         return ()
@@ -182,6 +195,20 @@ def import_tasks(
             for row in plan
         )
 
+        if guarded_cardinality:
+            plan = tuple(
+                SchedulerResult(
+                    row.name,
+                    "TYPE_CONFLICT",
+                    "unqualified_cardinality_not_authorized",
+                )
+                if row.status == "CREATE"
+                and row.reason == UNQUALIFIED_CARDINALITY
+                and row.name.casefold() not in cardinality_overrides
+                else row
+                for row in plan
+            )
+
         if assessment_only:
             return plan
 
@@ -208,6 +235,10 @@ def import_tasks(
             if row.status != "CREATE"
         ]
 
+        # Only successful readback-confirmed creations from this
+        # execution can satisfy the same-batch exception.
+        created_this_run = set()
+
         for index, record in enumerate(pending):
             name = record["name"]
             identity = name.casefold()
@@ -227,6 +258,23 @@ def import_tasks(
 
                 if check.status != "CREATE":
                     results.append(check)
+                    continue
+
+                if (
+                    guarded_cardinality
+                    and check.reason == UNQUALIFIED_CARDINALITY
+                    and identity not in cardinality_overrides
+                    and any(
+                        key not in created_this_run
+                        and task.get("taskType") == record["taskType"]
+                        for key, task in current.items()
+                    )
+                ):
+                    results.append(SchedulerResult(
+                        name,
+                        "TYPE_CONFLICT",
+                        "unqualified_cardinality_not_authorized",
+                    ))
                     continue
 
                 payload = build_payload(record)
@@ -331,6 +379,8 @@ def import_tasks(
                 )
 
                 break
+
+            created_this_run.add(identity)
 
             results.append(SchedulerResult(
                 name, "SUCCESS", verified_reason

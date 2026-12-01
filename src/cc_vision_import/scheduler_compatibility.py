@@ -6,6 +6,11 @@ from .scheduler_schema import (
 from .scheduler_references import reference_issue
 
 
+UNQUALIFIED_CARDINALITY = (
+    "candidate_same_type_present_cardinality_unqualified"
+)
+
+
 @dataclass(frozen=True)
 class SchedulerResult:
     name: str
@@ -187,6 +192,6 @@ def assess_task(
     reason = "candidate_requires_operator_approval"
 
     if same_type and policy is None:
-        reason = "candidate_same_type_present_cardinality_unqualified"
+        reason = UNQUALIFIED_CARDINALITY
 
     return SchedulerResult(name, "CREATE", reason)

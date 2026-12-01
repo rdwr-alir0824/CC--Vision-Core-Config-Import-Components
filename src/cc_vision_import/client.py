@@ -164,8 +164,19 @@ class ApiClient:
                 method, segments, headers=headers, body=body, expect_json=expect_json,
             )
         except TransportError as error:
+            code = error.category.value
+
+            # Authentication is not a configuration mutation.
+            # Preserve the certificate failure reason without
+            # weakening uncertainty handling for other POSTs.
+            if (
+                segments == _LOGIN
+                and error.reason.value == "tls_certificate_failure"
+            ):
+                code = error.reason.value
+
             raise ClientError(
-                error.category.value, status=error.status,
+                code, status=error.status,
                 indeterminate=error.category.value == "indeterminate_write_outcome",
             ) from None
         except ContractValidationError:

@@ -26,6 +26,8 @@ from .migration_assessment import (
     assess_migration_package,
 )
 
+from .scheduler_compatibility import UNQUALIFIED_CARDINALITY
+
 from .migration_execution import (
     MigrationExecutionError,
     execute_migration_package,
@@ -503,6 +505,101 @@ def migration_menu(
         except navigation_exceptions:
             return False
 
+    def choose_scheduler(candidates):
+        output("\n===== SELECT SCHEDULER CANDIDATES =====")
+
+        default = []
+        uncertain = set()
+
+        for index, row in enumerate(candidates, 1):
+            if row["reason"] == UNQUALIFIED_CARDINALITY:
+                uncertain.add(index)
+                label = "REVIEW - excluded by default"
+            else:
+                default.append(index)
+                label = "Eligible"
+
+            output(
+                f"{index}. {row['name']!r} [{label}]"
+            )
+
+        output(
+            "Unqualified cardinality does not establish "
+            "a supported or unsupported task limit."
+        )
+
+        try:
+            while True:
+                value = reader(
+                    "Selection [D=default, N=none, Q=cancel, "
+                    "or comma-separated numbers]: "
+                ).strip().lower()
+
+                if value in ("", "d"):
+                    indices = default
+                    break
+
+                if value == "n":
+                    indices = []
+                    break
+
+                if value == "q":
+                    return None
+
+                try:
+                    indices = [
+                        int(item.strip())
+                        for item in value.split(",")
+                    ]
+                except ValueError:
+                    output("Invalid selection.")
+                    continue
+
+                if (
+                    len(indices) != len(set(indices))
+                    or any(
+                        not 1 <= index <= len(candidates)
+                        for index in indices
+                    )
+                ):
+                    output("Invalid or duplicate selection.")
+                    continue
+
+                break
+
+            overrides = uncertain.intersection(indices)
+
+            if overrides:
+                output(
+                    "WARNING: Selected tasks include "
+                    "unqualified cardinality candidates."
+                )
+
+                for index in sorted(overrides):
+                    output(
+                        f"  {candidates[index - 1]['name']!r}"
+                    )
+
+                if not confirm_fn(
+                    reader,
+                    "Explicitly authorize uncertain cardinality? [y/N]: ",
+                ):
+                    indices = [
+                        index for index in indices
+                        if index not in overrides
+                    ]
+
+            selected = set(indices)
+
+            return tuple(
+                row["identity"]
+                for index, row in enumerate(candidates, 1)
+                if index in selected
+            )
+
+        except navigation_exceptions:
+            return None
+
     def confirm_phase(preview):
         component = preview["component"]
 
@@ -574,6 +671,7 @@ def migration_menu(
         path,
         confirm=confirm_initial,
         confirm_phase=confirm_phase,
+        select_scheduler=choose_scheduler,
         **options,
     )
 
@@ -613,6 +711,8 @@ def application_info(output):
     output("Offline Device credential modification for both file formats.")
     output("Read-only compatibility assessment.")
     output("Explicit authorization before integrated creation.")
+    output("Individual integrated Scheduler candidate selection.")
+    output("Unqualified Scheduler cardinality excluded by default.")
     output("No automatic rollback.")
     output("Cross-version and live qualification remain required.")
 
@@ -656,9 +756,24 @@ def run(
             navigation_exceptions=navigation_exceptions,
         )
 
+    except MigrationExportError as error:
+        message = "Migration package export failed."
+
+        if error.diagnostic:
+            message += " " + error.diagnostic
+
+        if error.diagnostic and (
+            "tls_certificate_failure" in error.diagnostic
+        ):
+            message += (
+                " Verify the controller certificate, "
+                "address and trusted CA configuration."
+            )
+
+        raise MigrationCliError(message) from None
+
     except (
         PackageError,
-        MigrationExportError,
         MigrationAssessmentError,
         MigrationExecutionError,
         JsonFileError,

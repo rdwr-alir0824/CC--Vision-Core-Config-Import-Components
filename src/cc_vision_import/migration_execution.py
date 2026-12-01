@@ -10,6 +10,8 @@ from .files import save_json
 from .objects import import_objects
 from .ldap_permissions import import_permissions
 from .scheduler import import_tasks
+from .scheduler_reconciliation import safe_result_reason
+from .scheduler_compatibility import UNQUALIFIED_CARDINALITY
 
 from .migration_package import (
     COMPONENTS, DEFAULT_MAX_BYTES,
@@ -21,7 +23,7 @@ from .migration_assessment import (
 )
 
 
-APPLICATION_VERSION = "0.9.1"
+APPLICATION_VERSION = "0.9.2"
 
 CANDIDATES = {
     "CREATE", "DEPENDENCY_PENDING", "REVIEW_REQUIRED",
@@ -99,6 +101,62 @@ def plan_component(component, initial, fresh):
     return approved, excluded
 
 
+def select_scheduler_rows(candidates, selection=None):
+    """Restrict execution to explicitly selected candidate identities."""
+
+    indexed = {
+        row["identity"]: row
+        for row in candidates
+    }
+
+    if len(indexed) != len(candidates):
+        raise MigrationExecutionError("Duplicate Scheduler candidate.")
+
+    if selection is None:
+        selected = {
+            identity
+            for identity, row in indexed.items()
+            if row["reason"] != UNQUALIFIED_CARDINALITY
+        }
+
+    else:
+        if not isinstance(selection, (list, tuple, set, frozenset)):
+            raise MigrationExecutionError("Invalid Scheduler selection.")
+
+        if any(not isinstance(item, str) for item in selection):
+            raise MigrationExecutionError("Invalid Scheduler identity.")
+
+        selected = set(selection)
+
+        if (
+            len(selected) != len(selection)
+            or not selected.issubset(indexed)
+        ):
+            raise MigrationExecutionError(
+                "Scheduler selection exceeds approved scope."
+            )
+
+    approved = []
+    excluded = []
+
+    for row in candidates:
+        if row["identity"] in selected:
+            approved.append(row)
+
+        else:
+            reason = (
+                "unqualified_cardinality_excluded"
+                if row["reason"] == UNQUALIFIED_CARDINALITY
+                else "operator_excluded"
+            )
+
+            excluded.append(execution_row(
+                row, "EXCLUDED", reason
+            ))
+
+    return approved, excluded
+
+
 def verify_component_plan(plan, expected, field):
     identities = [
         getattr(row, field).casefold()
@@ -147,8 +205,15 @@ def normalize_results(component, native, expected):
         }:
             status = "UNCONFIRMED"
 
+        fallback = "component_result_" + status.lower()
+
+        reason = safe_result_reason(
+            getattr(actual.get(key), "reason", None),
+            fallback,
+        )
+
         results.append(execution_row(
-            row, status, "component_result_" + status.lower()
+            row, status, reason
         ))
 
     return results
@@ -227,6 +292,11 @@ def execute_component(
             assessment_only=False,
             accept_creator_reassignment=creator_policy,
             destination_version=version,
+            cardinality_overrides={
+                row["identity"]
+                for row in approved
+                if row["reason"] == UNQUALIFIED_CARDINALITY
+            },
             confirm=lambda plan: verify_component_plan(
                 plan, expected, "name"
             ),
@@ -248,6 +318,7 @@ def execute_migration_package(
     *,
     confirm=None,
     confirm_phase=None,
+    select_scheduler=None,
     destination_version=None,
     accept_creator_reassignment=False,
     tls_exception_authorized=False,
@@ -376,6 +447,43 @@ def execute_migration_package(
                     results.extend(excluded)
                     continue
 
+                if component == "scheduler":
+                    selection = None
+
+                    if select_scheduler is not None:
+                        selection = select_scheduler(deepcopy(approved))
+
+                        if selection is None:
+                            phases.append({
+                                "component": component,
+                                "status": "CANCELLED",
+                            })
+
+                            results.extend(excluded)
+                            results.extend(execution_row(
+                                row, "CANCELLED",
+                                "operator_declined_selection"
+                            ) for row in approved)
+
+                            stopped = True
+                            reason = "operator_cancelled_phase"
+                            continue
+
+                    approved, omitted = select_scheduler_rows(
+                        approved, selection
+                    )
+
+                    excluded.extend(omitted)
+
+                    if not approved:
+                        phases.append({
+                            "component": component,
+                            "status": "PARTIAL",
+                        })
+
+                        results.extend(excluded)
+                        continue
+
                 data = package["components"][component]["data"]
 
                 root = (
@@ -444,7 +552,12 @@ def execute_migration_package(
                     "component": component,
                     "status": (
                         "FAILED" if not complete
-                        else "PARTIAL" if blocked
+                        else "PARTIAL" if (
+                            blocked or any(
+                                row["status"] == "EXCLUDED"
+                                for row in excluded
+                            )
+                        )
                         else "SUCCESS"
                     ),
                 })
@@ -495,7 +608,9 @@ def execute_migration_package(
     status = (
         "CANCELLED" if reason == "operator_cancelled"
         else "STOPPED" if stopped
-        else "PARTIAL" if counts.get("BLOCKED")
+        else "PARTIAL" if (
+            counts.get("BLOCKED") or counts.get("EXCLUDED")
+        )
         else "SUCCESS"
     )
 

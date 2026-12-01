@@ -101,7 +101,7 @@ class MigrationCliTests(unittest.TestCase):
     def test_menu_info_available_offline(self):
         output = self.run_cli(["12"], argv=[])
 
-        self.assertIn("Application version: 0.9.1", output)
+        self.assertIn("Application version: 0.9.2", output)
         self.assertIn("13. Exit", output)
         self.password.assert_not_called()
 
@@ -110,7 +110,7 @@ class MigrationCliTests(unittest.TestCase):
             ["12"], argv=["--interactive-live"]
         )
 
-        self.assertIn("Application version: 0.9.1", output)
+        self.assertIn("Application version: 0.9.2", output)
 
         self.assertFalse(any(
             "Authorize live API access" in call.args[0]
@@ -426,6 +426,49 @@ class MigrationCliTests(unittest.TestCase):
 
         self.assertIn("Enabled candidate tasks: 1", output)
         self.assertIn("Migration status: STOPPED", output)
+
+    def test_integrated_scheduler_default_selection(self):
+        candidates = [
+            {
+                "identity": "standard-task",
+                "name": "Standard task",
+                "reason": "candidate_requires_operator_approval",
+            },
+            {
+                "identity": "uncertain-task",
+                "name": "Uncertain task",
+                "reason": cli.UNQUALIFIED_CARDINALITY,
+            },
+        ]
+
+        def invoke(*args, **kwargs):
+            self.assertTrue(kwargs["confirm"](self.report))
+
+            self.assertEqual(
+                kwargs["select_scheduler"](candidates),
+                ("standard-task",),
+            )
+
+            return {
+                **self.report,
+                "format": "ccv-core-execution",
+                "assessment_only": False,
+                "status": "PARTIAL",
+                "reason": None,
+                "phases": [],
+            }
+
+        with patch.object(
+            cli,
+            "execute_migration_package",
+            side_effect=invoke,
+        ):
+            output = self.run_cli([
+                *self.destination_inputs("10"),
+                "y", "d",
+            ])
+
+        self.assertIn("excluded by default", output)
 
     def test_report_publication_does_not_overwrite(self):
         self.report_path.write_text(
