@@ -1,6 +1,6 @@
 # Persistent Development Tracker
 
-## Current engineering checkpoint - 2026-12-01
+## Current engineering checkpoint - 2026-12-03
 
 **CCV Core v0.9.2 - FUNCTIONALLY QUALIFIED**
 
@@ -35,7 +35,83 @@ was demonstrated.
 
 Completed: QF-01 documentation consolidation.
 
-Current activity: QF-02 consolidated offline release regression.
+Completed: QF-02 consolidated offline release regression.
+
+Next activity: QF-03 clean-destination integrated qualification.
+QF-03 through QF-06 procedures are prepared; live execution and final
+release acceptance remain pending.
+
+### QF-02 - Consolidated offline release regression
+
+- Objective/priority: P0; verify the frozen functional application and all
+  retained historical/experimental tests in one complete offline run.
+- Dependencies/approval: completed QF-01; owner authorized targeted restoration
+  of http_backend.py, full offline discovery and documentation-only commit/push.
+- Baseline: develop/ccv-core at
+  2e47d24ae40d97e5360e3998a47bb55a7f24265c. All non-documentation tracked files
+  matched qualified revision b63f07adc39ba6b70fab1eb7eb3792233ef15a4f.
+  The functional checkpoint remains unchanged.
+- Restoration: only src/cc_vision_import/http_backend.py restored to HEAD;
+  close() again clears the session TLS-policy reference. No application changes.
+- Input integrity: no unexpected staged or untracked non-ignored files.
+  Ignored legacy references, PDFs and caches were inventoried. Existing Python
+  bytecode caches were bypassed using a fresh external PYTHONPYCACHEPREFIX.
+  The main interpreter used -B; subprocess-generated caches were isolated
+  externally and removed after the run. Legacy scripts were not executed.
+- Command, from repository root:
+  `$env:PYTHONPATH = Join-Path (Get-Location).Path "src"`;
+  `python -B -m unittest discover -s tests -v`.
+- Python: 3.13.14. Run date: 2026-12-03.
+- Actual result: 1,188 total; 1,186 passed; zero failures; zero errors;
+  two environment-dependent skips. Runner duration: 781.533 seconds.
+  Complete process duration: 787.747 seconds. Process exit code: 0.
+- Skips:
+  - test_compose_deployment.ComposeDeploymentTests.test_docker_compose_configuration_when_available:
+    Docker/Compose unavailable; runtime schema validation not performed.
+  - test_site_migration.SiteMigrationTests.test_tty_authorization_supports_arrow_and_backspace_editing:
+    Real POSIX TTY/readline editing requires Linux/macOS.
+- Complete external evidence log:
+  `C:\Users\AliR0824\.copilot\session-state\7be8e089-e99e-4c32-ae0a-4edb6c119247\files\QF-02-regression-20261203-195529.log`.
+- Log SHA-256:
+  `a3d728b3a764edf77d11c80818dc1e8f6ea2c8d5f3c0675cbb8324478c106af4`.
+- Guard evidence: HTTP backend zero network attempts/1,080 observations and
+  zero real dispatch attempts/144 observations; schema zero/435 observations;
+  supervised offline zero network/process/live attempts/1,650 observations.
+- Implementation/verification: QF-02 verified complete for offline scope.
+  No targeted qualification suites repeated and no dependencies installed.
+- Files affected: authorized source restoration only; qualification updates to
+  PROGRESS.md, RELEASE_READINESS.md and ROADMAP.md. Unrelated README final-newline
+  removal and historical RecoveryLedger blank line remain outside staging.
+- Known blockers: no offline regression defect. Environment skips do not qualify
+  Docker/Compose or POSIX terminal behavior. No new live API requests, appliance
+  operations or image rebuilds performed.
+- Next action: owner selects and authorizes the dedicated QF-03 destination,
+  exact versions/images, read-only baselines and subsequent configuration scope.
+
+### QF-03 through QF-06 - Remaining release preparation
+
+- Objective/priority: P0; prepare executable generic qualification and final
+  acceptance procedures without changing the frozen application.
+- Approval/files: local documentation preparation authorized; procedures in
+  RELEASE_READINESS.md and status in ROADMAP.md. Historical records preserved.
+- QF-03 dependencies/status: QF-02 passed; procedure prepared, live qualification
+  pending dedicated clean destination, deployment identity and write approval.
+- QF-04 dependencies/status: reuse QF-03 with separate fresh cycles; cross-version
+  and distinct-controller replication procedures prepared, remaining live pairs
+  pending exact build/availability and per-direction authorization.
+- QF-05 dependencies/status: verified migrated configuration and separate
+  operational approval; Device/LDAP/job behavior, ERT/GEO/cardinality, trusted TLS,
+  credentials/retention, deployment and uncertain-write recovery procedures
+  prepared. Actual operational qualification remains pending.
+- QF-06 dependencies/status: required QF-02/03/04/05 evidence and owner risk
+  dispositions; packaging/acceptance checklist prepared. Release scope, version
+  changes, new image builds and publication still require final owner approval.
+- Verification/evidence: procedures checked against the qualified launcher,
+  installer, package inspection, menu, Scheduler comparison and execution paths.
+  Documented SSH/Bash commands were not executed on appliances.
+- Known blockers/next action: workstation has no direct controller access.
+  Obtain owner-run QF-03 version/image and fresh source/destination baseline
+  evidence first; do not infer a live pass or restart completed QF-01.
 
 See [RELEASE_READINESS.md](RELEASE_READINESS.md) for
 qualification evidence, remaining limitations and the

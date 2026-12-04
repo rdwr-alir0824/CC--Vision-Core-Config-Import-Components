@@ -1,6 +1,6 @@
 # Development Roadmap
 
-## Current release roadmap - 2026-12-01
+## Current release roadmap - 2026-12-03
 
 CCV Core v0.9.2 is frozen at the functional checkpoint:
 
@@ -12,12 +12,24 @@ in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 | Gate | Description | Status |
 |---|---|---|
 | QF-01 | Documentation consolidation | Completed |
-| QF-02 | Consolidated offline release regression | In progress |
-| QF-03 | Fresh clean-destination integrated migration | Pending |
-| QF-04 | Cross-version and CC-to-CC qualification | Pending |
-| QF-05 | Operational validation and trusted TLS | Pending |
-| QF-06 | Release packaging and acceptance | Pending |
+| QF-02 | Consolidated offline release regression | Completed: 1,186 passed, two environment skips, zero failures/errors |
+| QF-03 | Fresh clean-destination integrated migration | Next: procedure prepared; live authorization/execution pending |
+| QF-04 | Cross-version and CC-to-CC qualification | Procedure prepared; remaining live directions pending |
+| QF-05 | Operational validation and trusted TLS | Procedure prepared; operational authorization/execution pending |
+| QF-06 | Release packaging and acceptance | Checklist prepared; final owner approval pending |
 | v1.0.0 | Final release publication | Pending |
+
+QF-02 ran once on Python 3.13.14: 1,188 tests in 781.533 seconds, exit code 0.
+Exact skip reasons and the external full-log location/hash are recorded in
+[PROGRESS.md](PROGRESS.md). Docker/Compose and POSIX terminal skips do not
+establish runtime qualification.
+
+The next owner-run procedure is [QF-03](RELEASE_READINESS.md#qf-03---clean-destination-integrated-qualification-procedure):
+verify the exact qualified image revision on each approved appliance, then
+obtain fresh source and independent destination baseline packages before
+authorizing any creation. QF-04 reuses this procedure per tested pair; QF-05
+requires separate operational scope; QF-06 requires final release acceptance.
+Prepared procedures do not close their live release gates.
 
 Development remains frozen unless qualification identifies
 a confirmed defect or a release-blocking requirement.
