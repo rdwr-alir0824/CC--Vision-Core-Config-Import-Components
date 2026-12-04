@@ -245,13 +245,15 @@ Do not check out documentation HEAD in the deployment directory.
 
 Using approved SSH/SFTP, place the existing distributed
 `ccv-core-1.0.0.tar`, `ccv-core-1.0.0-provenance.json`,
-`ccv-core-1.0.0-validation.txt` and `ccv-core-1.0.0-image.SHA256SUMS`
+`ccv-core-1.0.0-revision.txt` and `ccv-core-1.0.0-image.SHA256SUMS`
 in `/opt/ccv-core/distribution/` as root-owned mode-600 regular files.
 If the approved manifest lists different evidence filenames, transfer those
 exact files too. Obtain the expected archive SHA-256/manifest through a trusted
 owner channel. An adjacent untrusted manifest or the image ID alone is not an
-archive checksum/authenticity check. The archive SHA-256 is not yet supplied in
-this documentation; never substitute the image ID as its value.
+archive checksum/authenticity check. The verified archive SHA-256 is
+`76f31d260e23f9e85ab3fd85c46fd53ebaf447a0d5020d335d2551f6c284c059`;
+see [distribution evidence](RELEASE_DISTRIBUTION.md) for the other file hashes.
+Never substitute the image ID as the archive checksum.
 
 After confirming the manifest is the approved one:
 

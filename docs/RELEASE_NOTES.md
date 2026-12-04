@@ -2,8 +2,9 @@
 
 Status: appearance approved; the owner reports built-image installation,
 isolated runtime and actual SSH menu rendering passed on CC 10.15.0.2.
-Final owner acceptance/archive checksum evidence/tagging/publication remain
-pending. Application/image version is 1.0.0. Optional external deployment is
+Downloaded distribution checksums and static archive identity now pass locally.
+Final owner acceptance/tagging/publication remain pending.
+Application/image version is 1.0.0. Optional external deployment is
 documented but not externally qualified; no image rebuild accompanies it.
 
 ## Release identity
@@ -14,7 +15,8 @@ documented but not externally qualified; no image rebuild accompanies it.
 | Official new core image | ccv-core:1.0.0 |
 | Built application revision | 2a7d0da9389311dec8d8934991cd8a6dcb14afb6 |
 | Owner-verified image ID | sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e |
-| Subsequent documentation revision | Not the image build revision; do not rebuild for documentation |
+| Approved documentation snapshot | a97fa9c233d76ca3076f31d66a526e66ada6ddac; not the image build revision |
+| Approved Python base image ID / verified image label | sha256:1027b00b5e347f838a953a6788820eaa24d51a61a13570020011bb85b86ae598 |
 | Preserved functional baseline | v0.9.2, b63f07adc39ba6b70fab1eb7eb3792233ef15a4f |
 | Preserved previously qualified binary | ccv-core:0.9.2, not replaced or retagged |
 | Functional checkpoint | checkpoint/ccv-core-v092-functional, unchanged |
@@ -100,8 +102,8 @@ Owner-authorized deferral is **not a pass**:
   execution, unqualified ERT/GEO/cardinality and live trusted-TLS checks.
 
 Only CC 10.15.0.2 is currently available. No new export, repeated successful
-migration or appliance reset is required for this restricted release. A separate
-1.0.0 image build/offline validation is authorized; do not rebuild or replace the
+migration or appliance reset is required for this restricted release. The separate
+1.0.0 image is already built; do not rebuild it or replace the
 old 0.9.2 image. Earlier component evidence does not certify integrated version-family
 support. ERT/GEO exclusions do not prove universal non-support; the historical
 ERT API failure is unconfirmed. DefenseFlow remains blocked by its missing Device
@@ -197,12 +199,16 @@ do not repeat its build because guides changed. The package manifest must
 record actual image ID/revision/base provenance and archive/checksum values,
 not placeholders presented as verified facts.
 
-Docker is unavailable on the workstation; appliance results above are
-owner-reported, not locally executed. The archive SHA-256 was not provided with
-the image ID and remains required before distribution/publication; no checksum
-or external-host execution is fabricated. Retain protected appliance logs and
-provenance with the owner report. Final acceptance/publication remains pending,
-not an additional live migration cycle.
+Docker is unavailable on the workstation; appliance installation, isolated
+runtime, SSH menu and export results are owner-reported, not locally executed.
+The downloaded archive, provenance and revision reference independently match
+all three owner-provided SHA-256 values. Image config digest and all seven
+rootfs layer digests verify without Docker execution. See
+[distribution evidence](RELEASE_DISTRIBUTION.md) for exact hashes, source
+verification and publication identity. Application-information and normal-exit
+transcripts were not downloaded, so no independent pass for those checks is
+claimed. No external-host execution is fabricated. Final acceptance/publication
+remains pending, not an additional live migration cycle.
 
 No confirmed functional release-blocking defect is established by the accepted
 offline or retained live results. Remaining closure decisions are scope/risk

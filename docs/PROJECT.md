@@ -57,8 +57,10 @@ phase or repeat qualification is required for the existing restricted release.
 No application, installer, schema, version or image change is authorized.
 The fixed sibling incoming-directory name is documented, not changed.
 Preserve built provenance above; later documentation-only commits are not image
-revisions. Final archive checksum evidence and official publication remain
-separate gates; do not rebuild this image because documentation changed.
+revisions. Downloaded archive/provenance/revision checksums and static image
+identity now verify; see [distribution evidence](RELEASE_DISTRIBUTION.md).
+Final owner tag/publication approval remains required; do not rebuild this image
+because documentation changed.
 
 Older development objectives and product proposals below are historical.
 

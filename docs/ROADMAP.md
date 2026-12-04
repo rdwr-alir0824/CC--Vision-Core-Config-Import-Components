@@ -18,7 +18,7 @@ in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 | QF-03 | Fresh clean-destination integrated migration | Deferred, not passed: no separate destination |
 | QF-04 | Cross-version and CC-to-CC qualification | Remaining directions deferred, not passed: appliances unavailable |
 | QF-05 | Operational validation and trusted TLS | Outstanding scenarios deferred, not passed; limits require owner acceptance |
-| QF-06 | Release packaging and acceptance | Appearance/source approved; owner-reported CC 10.15.0.2 image installation/runtime/menu passed; archive checksum evidence/final publication approval pending |
+| QF-06 | Release packaging and acceptance | Owner-reported image installation/runtime/menu/export passed; downloaded distribution/source integrity verified; final owner tag/publication approval pending |
 | LF-009 | Optional external utility server documentation | Architecture owner-approved; implementation-compatible instructions prepared; external installation/live connectivity pending, not passed |
 | v1.0.0 | Final release publication | Pending |
 
@@ -27,7 +27,8 @@ Exact skip reasons and the external full-log location/hash are recorded in
 [PROGRESS.md](PROGRESS.md). Docker/Compose and POSIX terminal skips do not
 establish runtime qualification.
 
-The next release activity is archive/provenance evidence review and
+Downloaded archive/provenance/revision checksums and source artifacts now verify;
+see [distribution evidence](RELEASE_DISTRIBUTION.md). The next release activity is
 [final owner release acceptance](RELEASE_READINESS.md#final-owner-release-acceptance-checklist),
 not a new lab cycle. Only CC 10.15.0.2 is available. Preserve the Vision 5.4.9
 package and successful existing-destination evidence; request no further Vision

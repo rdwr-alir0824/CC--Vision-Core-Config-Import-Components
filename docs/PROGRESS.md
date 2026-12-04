@@ -2,7 +2,7 @@
 
 ## Current engineering checkpoint - 2026-12-04
 
-**CCV Core v1.0.0 - BUILT IMAGE FROZEN; OPTIONAL EXTERNAL DEPLOYMENT DOCUMENTATION**
+**CCV Core v1.0.0 - DISTRIBUTION VERIFIED; FINAL PUBLICATION APPROVAL PENDING**
 
 The retained v0.9.2 functional baseline/evidence below remains unchanged.
 The release image is separate from the live-qualified v0.9.2 binary. The owner
@@ -12,8 +12,9 @@ Built application revision: `2a7d0da9389311dec8d8934991cd8a6dcb14afb6`.
 Image: `ccv-core:1.0.0`, ID
 `sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
 Application 1.0.0/schema 1.0 are unchanged. Later documentation commits are not
-the image build revision and do not require a rebuild. The actual archive
-SHA-256 was not provided with this owner report; it is not inferred from image ID.
+the image build revision and do not require a rebuild. The owner has now supplied
+distribution checksums; downloaded files match all three expected SHA-256 values.
+See [distribution evidence](RELEASE_DISTRIBUTION.md); image ID and tar hash differ.
 
 - Revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Checkpoint: checkpoint/ccv-core-v092-functional
@@ -51,10 +52,52 @@ Closed and owner-accepted: QF-02 consolidated offline release regression.
 Current activity: QF-06 restricted release packaging preparation.
 Local version/presentation preparation, owner appearance approval and source push
 are complete. Appliance installation/runtime/menu passed according to the owner;
-archive checksum evidence and final acceptance/publication remain pending.
+distribution export also passed according to the owner. Downloaded archive/
+provenance/revision hashes and static image identity now pass locally; final
+owner acceptance, tag and publication remain pending.
 Unavailable QF-03/QF-04 and outstanding QF-05 scenarios are deferred, not passed.
 
+### QF-06-PUB - Final publication preparation
+
+- Objective/priority: P0; verify final distribution and prepare the official
+  CCV Core v1.0.0 release without rebuilding, running tests or repeating migration.
+- Dependencies/approval: owner-authorized preparation; built application
+  2a7d0da9389311dec8d8934991cd8a6dcb14afb6, accepted/pushed LF-009 documentation
+  a97fa9c233d76ca3076f31d66a526e66ada6ddac, approved image/base IDs and three
+  owner-provided appliance SHA-256 values.
+- Implementation status: image/provenance/revision verified; preserved source
+  artifacts reverified; separate committed-documentation snapshot and explicit
+  publication asset set prepared outside Git. Annotated tag target is the built
+  application revision, not the newer documentation revision.
+- Verification status/evidence: all downloaded hashes and manifest entries
+  match; archived config digest/provenance agree, version/revision/base labels,
+  linux/amd64, UID/GID 10001:10001, entrypoint and /data verified. All seven
+  rootfs layer digests match. Source bundle verifies; all 168 ZIP members match
+  built Git blobs. No controller secrets or operational packages are selected.
+  Exact hashes and evidence boundaries are in RELEASE_DISTRIBUTION.md.
+- Tests/API operations: none. No Docker load/run/build, regression, live API
+  request, migration, configuration reset or application change. Initial
+  inspection assumptions about ZIP prefix and Docker metadata layout were
+  corrected; no distribution file or application change was needed.
+- Runtime evidence: appliance installation/isolated runtime/SSH menu/export
+  success is owner-reported. No application-information or normal-offline-exit
+  transcript was downloaded; those separate transcript checks are unavailable,
+  not independently passed. Base ID is verified as a label, not reconstructed
+  base ancestry.
+- Files affected: README.md, docs/INSTALLATION.md, PROJECT.md, ROADMAP.md,
+  RELEASE_NOTES.md, RELEASE_READINESS.md, PROGRESS.md; new RELEASE_DISTRIBUTION.md.
+  Publication assets/release body/instructions are outside the repository.
+- Blockers/next action: final owner approval of tag/release/assets and restricted
+  scope. External installation/live connectivity remains deferred, not a pass
+  or a new mandatory release cycle. Original unrelated working-tree edits are
+  preserved. Evidence documentation remains uncommitted pending approval; no
+  official tag, release, new documentation commit or push is made by preparation.
+
 ### LF-009-DOC - Optional external utility server deployment
+
+Historical preparation record: owner accepted this work; documentation-only
+commit a97fa9c233d76ca3076f31d66a526e66ada6ddac was subsequently pushed and
+verified on origin/develop/ccv-core. It is not the Docker image build revision.
 
 - Objective/priority: P1; document two optional deployment topologies without
   changing the existing application/image. Owner decision supersedes exclusive

@@ -16,6 +16,10 @@ Preserve this image and `ccv-core:0.9.2` with all historical evidence.
 Later documentation commits are not image build revisions and require no rebuild.
 Final tagging/publication remain pending.
 
+Downloaded image/provenance/revision checksums and all seven archived layer
+digests have now been verified locally. See the [distribution evidence](docs/RELEASE_DISTRIBUTION.md)
+for exact identities, runtime-evidence limits and the final publication boundary.
+
 ### Deployment options
 
 - **A - Appliance-local:** run Docker on the source/destination appliances;

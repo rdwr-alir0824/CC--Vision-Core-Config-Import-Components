@@ -6,7 +6,7 @@
 
 - Application: CCV Core
 - Release application/image version: 1.0.0
-- Status: appearance approved; owner-reported appliance installation/runtime/menu passed; external deployment unqualified
+- Status: downloaded distribution verified; final owner publication approval pending; external deployment unqualified
 - Branch: develop/ccv-core
 - Qualified functional baseline: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Built application revision: 2a7d0da9389311dec8d8934991cd8a6dcb14afb6
@@ -35,8 +35,11 @@ Appearance approval and authorized source push are complete. The owner reports
 passed on CC 10.15.0.2. These results do not repeat or extend live migration
 qualification. Preserve this built image and revision. Later documentation
 commits are not build revisions; no rebuild/tag/publication in this task.
-The image ID is not a Docker archive SHA-256; archive checksum evidence was not
-supplied and remains pending. Deferred scenarios and prior evidence are unchanged.
+The image ID is not a Docker archive SHA-256. All three downloaded distribution
+hashes now match the owner-provided values; static archive/provenance and layer
+checks pass. Approved documentation snapshot is a97fa9c233d76ca3076f31d66a526e66ada6ddac,
+not the image build revision. See [distribution evidence](RELEASE_DISTRIBUTION.md).
+Deferred scenarios and prior evidence are unchanged.
 
 ### Architecture and deployment
 
@@ -267,10 +270,13 @@ checksum/provenance manifest and owner acceptance reference. Do not use a plain
 source archive without Git metadata with the frozen installer. No new installer
 or distribution framework is introduced.
 
-Docker is not available on the workstation. The current image ID and appliance
-installation/runtime/menu results are recorded from the owner's report above,
-not independent local execution. Archive SHA-256 and publication reference have
-not been supplied and are not marked complete. Preserve the built image; the
+Docker is not available on the workstation. Appliance installation/runtime/menu/
+export results are owner-reported, not independent local execution. Downloaded
+image/provenance/revision SHA-256 values match, as do the archived config digest,
+version/revision/base labels and all seven rootfs layer digests. Source bundle
+and byte-exact ZIP verification pass. Application-information/normal-exit
+transcripts were not provided and are not independently marked passed.
+The official tag/publication reference remains pending. Preserve the built image; the
 earlier [build procedure](RELEASE_BUILD.md) is preparation history, not a request
 to rebuild. External documentation does not reopen qualification.
 
@@ -318,6 +324,10 @@ recorded in [PROGRESS.md](PROGRESS.md).
 - [ ] Bind any published binary to actual qualified image ID/revision,
   version/base provenance and archive SHA-256; retain exact destination image
   traceability or exclude an untraceable binary.
+- [x] Downloaded image/provenance/revision hashes match owner-approved values;
+  archive config/layer digests and source artifacts independently verify.
+- [x] Publication proposal distinguishes the built source from the approved
+  documentation snapshot and excludes operational packages/credentials.
 - [ ] Approve appliance deployment and production trusted-TLS prerequisites;
   no insecure production bypass or appliance OS/vendor/network changes.
 - [ ] Approve credential/artifact custodian, restricted transfer/storage,
