@@ -1,6 +1,54 @@
 # Architecture Decision Register
 
+## LF-009 - optional external utility server, 2026-12-04
+
+Status: owner-approved architecture; documentation-only implementation of this
+decision. External-host installation and live API connectivity qualification
+remain pending, not passed. Supersedes any appliance-only restriction in current
+guidance and earlier deployment decisions; appliance-local deployment remains
+available with its original restricted evidence.
+
+Decision:
+
+- Option A: run CCV Core on source/destination appliances and transfer protected
+  migration packages where needed.
+- Option B: use a dedicated Linux x86_64 server/VM with Docker and approved
+  HTTPS access to both management APIs. The same application performs export,
+  local backup storage, offline preparation, destination assessment/import and
+  reports/readbacks. Packages can remain on the host. No CCV Core installation
+  on participating appliances is needed for this model.
+- Ubuntu 22.04/24.04 LTS are candidate hosts only. No external-host platform,
+  network/TLS path or migration direction is qualified by this decision.
+- Preserve application 1.0.0, schema 1.0 and image `ccv-core:1.0.0` built from
+  `2a7d0da9389311dec8d8934991cd8a6dcb14afb6`, image ID
+  `sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
+  The owner reports CC 10.15.0.2 installation/isolated runtime/SSH menu passed.
+  Later documentation HEAD is not the build revision. No rebuild or live repeat.
+- Reuse existing installer/launcher controls. `CCV_CORE_DATA_DIR` supports
+  `/opt/ccv-core/runtime/core`; incoming must be
+  `/opt/ccv-core/ccv-core-incoming`, not proposed `/opt/ccv-core/incoming`.
+  There is no incoming override. No script change or symlink workaround.
+- Keep UID/GID 10001:10001, read-only root, dropped capabilities,
+  no-new-privileges, protected mounts, hidden passwords, verified TLS and
+  explicit live/import authorization. No privileged container, socket mount or
+  published application ports. Offline/help/preparation remain network none.
+- Live bridge egress needs approved source/destination API ports, DNS and trust.
+  Restrict host/network egress; do not disable firewalls or TLS.
+- Current rootful local-Docker and pinned clean Git requirements remain.
+  Supplied Compose core is offline-only; use the native launcher for live mode.
+- Preserve old images, runtime directories and historical evidence. External
+  qualification remains an explicit limitation, not a new mandatory release
+  development cycle. No official tag or release publication in this task.
+
+References: [architecture/comparison](ARCHITECTURE.md#deployment-models),
+[external installation](INSTALLATION.md#option-b-external-utility-server),
+[operations](OPERATIONS.md#external-utility-server-workflow).
+
 ## LF-008 - official v1.0.0 version alignment, 2026-12-03
+
+Historical preparation record: later owner appearance approval, source push and
+reported 1.0.0 appliance build/installation supersede its pending build/push
+restrictions. LF-009 supersedes appliance-only topology; evidence limits remain.
 
 Status: owner-authorized preparation; final release approval/tagging/publication
 pending. Supersedes LF-007's proposed release-envelope labeling and image freeze

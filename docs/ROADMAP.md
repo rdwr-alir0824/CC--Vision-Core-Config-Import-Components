@@ -1,6 +1,6 @@
 # Development Roadmap
 
-## Current release roadmap - 2026-12-03
+## Current release roadmap - 2026-12-04
 
 CCV Core v1.0.0 retains the migration functionality of the preserved v0.9.2
 baseline, with version metadata alignment and approved CLI presentation refinement.
@@ -18,7 +18,8 @@ in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 | QF-03 | Fresh clean-destination integrated migration | Deferred, not passed: no separate destination |
 | QF-04 | Cross-version and CC-to-CC qualification | Remaining directions deferred, not passed: appliances unavailable |
 | QF-05 | Operational validation and trusted TLS | Outstanding scenarios deferred, not passed; limits require owner acceptance |
-| QF-06 | Release packaging and acceptance | Version/presentation source and focused preparation complete; owner CLI appearance review before new image build; final approval pending |
+| QF-06 | Release packaging and acceptance | Appearance/source approved; owner-reported CC 10.15.0.2 image installation/runtime/menu passed; archive checksum evidence/final publication approval pending |
+| LF-009 | Optional external utility server documentation | Architecture owner-approved; implementation-compatible instructions prepared; external installation/live connectivity pending, not passed |
 | v1.0.0 | Final release publication | Pending |
 
 QF-02 ran once on Python 3.13.14: 1,188 tests in 781.533 seconds, exit code 0.
@@ -26,7 +27,7 @@ Exact skip reasons and the external full-log location/hash are recorded in
 [PROGRESS.md](PROGRESS.md). Docker/Compose and POSIX terminal skips do not
 establish runtime qualification.
 
-The next activity is owner CLI appearance review, then
+The next release activity is archive/provenance evidence review and
 [final owner release acceptance](RELEASE_READINESS.md#final-owner-release-acceptance-checklist),
 not a new lab cycle. Only CC 10.15.0.2 is available. Preserve the Vision 5.4.9
 package and successful existing-destination evidence; request no further Vision
@@ -40,6 +41,15 @@ The owner authorized version-only alignment, focused checks and a separate
 release-image build/export. Preserve the old image and all prior evidence.
 Source commit/transfer, new-image provenance and exact build commands are in
 [RELEASE_BUILD.md](RELEASE_BUILD.md). Final tagging/publication remain unauthorized.
+
+The built image is now frozen at application revision
+`2a7d0da9389311dec8d8934991cd8a6dcb14afb6`, image ID
+`sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
+Do not rebuild it for documentation. LF-009 supersedes appliance-only topology:
+external Linux x86_64 Docker is an optional documented model, not a qualified
+external platform or new migration direction. Ubuntu 22.04/24.04 LTS are
+candidates only. External installation/live connectivity remains pending for
+separately approved use, not a new mandatory release development cycle.
 
 Functional development remains frozen. Metadata/presentation-only preparation does
 not authorize features, API changes, full regression or live migration repeats.

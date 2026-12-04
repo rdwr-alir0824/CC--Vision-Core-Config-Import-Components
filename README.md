@@ -8,10 +8,29 @@ The application/report version and official image default are **1.0.0** /
 Release-version metadata and the owner-authorized interactive presentation
 changed; migration functionality did not. The pre-UI reference is
 `4229c44557aa51f5694d8d92d4e69f7088678faf`.
-The new release image must be built and offline-validated separately; it is not
-the previously qualified `ccv-core:0.9.2` binary. Preserve that image and all
-existing evidence. Owner review of the actual CLI appearance is required before
-image build, push, tagging or publication.
+The built release source is `2a7d0da9389311dec8d8934991cd8a6dcb14afb6`.
+The owner reports installation, isolated runtime validation and actual SSH menu
+rendering passed on CC 10.15.0.2 with image ID
+`sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
+Preserve this image and `ccv-core:0.9.2` with all historical evidence.
+Later documentation commits are not image build revisions and require no rebuild.
+Final tagging/publication remain pending.
+
+### Deployment options
+
+- **A - Appliance-local:** run Docker on the source/destination appliances;
+  transfer protected packages between them when needed. Existing restricted
+  appliance-local qualification remains unchanged.
+- **B - Optional external utility server:** run the same image on a dedicated
+  Linux x86_64 server/VM with HTTPS access to both management APIs. Exports,
+  offline credential preparation, assessment, imports and reports can use
+  protected storage on that server; no CCV Core installation on either appliance
+  is required. This is an approved architecture, **not an externally qualified
+  deployment**. External installation/live connectivity remain pending.
+
+See the [two architecture diagrams and deployment comparison](docs/ARCHITECTURE.md#deployment-models)
+and [external installation procedure](docs/INSTALLATION.md#option-b-external-utility-server).
+No new version, API, migration capability or image build accompanies this decision.
 
 The live-qualified scenario is **Vision 5.4.9 -> Cyber Controller 10.15.0.2
 against an existing destination**: source package export, read-only assessment,

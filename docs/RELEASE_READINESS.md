@@ -1,15 +1,16 @@
 # CCV Core - Release Readiness
 
-## Current release qualification - 2026-12-03
+## Current release qualification - 2026-12-04
 
 ### Authoritative application baseline
 
 - Application: CCV Core
 - Release application/image version: 1.0.0
-- Status: VERSION/PRESENTATION-ONLY RELEASE PREPARATION; owner CLI appearance review pending
+- Status: appearance approved; owner-reported appliance installation/runtime/menu passed; external deployment unqualified
 - Branch: develop/ccv-core
 - Qualified functional baseline: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
-- Release source revision: recorded in distributed ccv-core-1.0.0-revision.txt
+- Built application revision: 2a7d0da9389311dec8d8934991cd8a6dcb14afb6
+- Owner-verified image ID: sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e
 - Functional checkpoint: checkpoint/ccv-core-v092-functional
 - Migration package schema: 1.0
 - Development status: frozen; restricted release preparation complete,
@@ -29,17 +30,31 @@ alignment to 1.0.0 and a separate new release-image build/offline validation.
 Do not overwrite/retag the qualified 0.9.2 image or imply the new binary was live-tested.
 The owner additionally authorized a bounded interactive presentation refinement.
 Pre-UI reference `4229c44557aa51f5694d8d92d4e69f7088678faf` is preserved.
-Do not build, push, tag or publish the new image/source before actual appearance
-approval. Deferred scenarios and all prior accepted evidence remain unchanged.
+Appearance approval and authorized source push are complete. The owner reports
+1.0.0 installation, isolated runtime validation and actual SSH menu rendering
+passed on CC 10.15.0.2. These results do not repeat or extend live migration
+qualification. Preserve this built image and revision. Later documentation
+commits are not build revisions; no rebuild/tag/publication in this task.
+The image ID is not a Docker archive SHA-256; archive checksum evidence was not
+supplied and remains pending. Deferred scenarios and prior evidence are unchanged.
 
 ### Architecture and deployment
 
 CCV Core is an interactive containerized configuration
 migration utility for APSolute Vision and Cyber Controller.
 
-The production deployment design runs the utility locally
-on each participating controller appliance. No external
-utility server is required.
+Two owner-approved models are available: appliance-local Docker, or the same
+image on a dedicated external Linux x86_64 utility server/VM reaching both
+management APIs over verified HTTPS. The external model needs no CCV Core
+installation on participating appliances and can retain packages/reports
+centrally. It is optional, not a replacement for appliance-local deployment.
+
+External installation/live connectivity qualification remains **pending, not
+passed**. Ubuntu 22.04/24.04 LTS are candidate hosts only. Source/configuration
+inspection supports the documented path/environment example but does not prove
+external-host execution. Appliance-local restricted qualification remains intact.
+See [diagrams/comparison](ARCHITECTURE.md#deployment-models) and
+[external requirements/instructions](INSTALLATION.md#option-b-external-utility-server).
 
 The application provides:
 
@@ -252,11 +267,12 @@ checksum/provenance manifest and owner acceptance reference. Do not use a plain
 source archive without Git metadata with the frozen installer. No new installer
 or distribution framework is introduced.
 
-Docker is not available on the workstation, so actual new-image build/export,
-image ID/archive checksum and publication reference are not fabricated or marked
-complete. These are authorized new-image packaging tasks, not another migration
-qualification. Use [RELEASE_BUILD.md](RELEASE_BUILD.md) to build from the committed
-release source with the original approved base and preserve the old image.
+Docker is not available on the workstation. The current image ID and appliance
+installation/runtime/menu results are recorded from the owner's report above,
+not independent local execution. Archive SHA-256 and publication reference have
+not been supplied and are not marked complete. Preserve the built image; the
+earlier [build procedure](RELEASE_BUILD.md) is preparation history, not a request
+to rebuild. External documentation does not reopen qualification.
 
 Pre-UI version-only validation passed 11/11 selected tests in 0.405 seconds, exit 0,
 plus native Bash syntax. All tracked production inputs match the qualified
@@ -289,10 +305,14 @@ recorded in [PROGRESS.md](PROGRESS.md).
   other documented operational limits without treating them as passed.
 - [x] Owner authorized official application/image 1.0.0 version-only alignment,
   schema 1.0 unchanged, with a separately built new binary and no old-image overwrite.
-- [ ] Review the actual grouped menu, role prompts, backup selector and
-  assessment/execution tables; approve the presentation-only proposed source
-  revision/checksums before image build, push, tag or publication.
-- [ ] Accept the version/presentation-only source commit and focused validation.
+- [x] Owner approved final CLI appearance/refinement and exact source
+  2a7d0da9389311dec8d8934991cd8a6dcb14afb6; authorized source push completed.
+- [x] Owner reports CC 10.15.0.2 installation, isolated runtime and actual SSH
+  menu rendering passed for the image ID above.
+- [x] LF-009 permits optional external deployment; docs distinguish it from
+  qualified appliance-local evidence.
+- [ ] Before external operational use, retain separate external installation
+  and authorized live-connectivity evidence; no mandatory new release cycle.
 - [ ] Review the new image's offline import/version/schema/TLS initialization
   and native-launcher evidence; do not infer a new live migration pass.
 - [ ] Bind any published binary to actual qualified image ID/revision,

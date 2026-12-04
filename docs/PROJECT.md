@@ -1,6 +1,6 @@
 # Project Foundation
 
-## Current release objective - 2026-12-03
+## Current release objective - 2026-12-04
 
 Release the existing functional CCV Core application within an explicitly
 accepted evidence-limited scope, not an indefinite qualification program.
@@ -9,7 +9,11 @@ alignment and an owner-authorized presentation-only refinement
 from qualified revision `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`; package schema
 remains 1.0. QF-01 and QF-02 are closed and owner-accepted. The owner authorized
 version-only code/default/assertion alignment, focused packaging validation and
-a separate new release-image build, now gated on owner review of the actual CLI.
+a separate new release-image build. Appearance was approved and built application
+revision `2a7d0da9389311dec8d8934991cd8a6dcb14afb6` was pushed to the existing branch.
+The owner reports installation, isolated runtime and actual SSH menu rendering
+passed on CC 10.15.0.2, image ID
+`sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
 The pre-UI source reference is `4229c44557aa51f5694d8d92d4e69f7088678faf`.
 Functional changes, additional features,
 full regression repeats, live migration repeats and lab resets remain prohibited.
@@ -29,11 +33,32 @@ See [RELEASE_READINESS.md](RELEASE_READINESS.md) and
 
 The frozen installer requires Git and a clean pinned checkout. A Git-free
 consumer installer or new distribution framework is not part of this release.
-Build the new `ccv-core:1.0.0` once from its committed release source and the
-approved qualified base. Preserve `ccv-core:0.9.2`; never retag it as 1.0.0.
+Reuse the built `ccv-core:1.0.0` with the identity above; do not rebuild it.
+Preserve `ccv-core:0.9.2`; never retag it as 1.0.0.
 Distributed images must match the pinned release checkout, not the baseline or
 a later documentation HEAD. Source transfer/checksums are in
 [RELEASE_BUILD.md](RELEASE_BUILD.md).
+
+### Optional external utility server - LF-009
+
+The owner authorizes two deployment models: existing appliance-local Docker and
+the same image on a dedicated external Linux x86_64 server/VM. This supersedes
+appliance-only topology restrictions, not compatibility/security boundaries.
+On the external host, export, backup storage, offline credential preparation,
+destination assessment/import and reports can remain centralized when both
+management APIs are reachable over verified HTTPS. No CCV Core installation on
+participating appliances is required for this topology.
+
+Current work is documentation only: architecture diagrams, comparison,
+network/security prerequisites and an implementation-compatible installation/
+operations example. External installation/live connectivity qualification is
+pending; Ubuntu 22.04/24.04 LTS are candidate hosts only. No new development
+phase or repeat qualification is required for the existing restricted release.
+No application, installer, schema, version or image change is authorized.
+The fixed sibling incoming-directory name is documented, not changed.
+Preserve built provenance above; later documentation-only commits are not image
+revisions. Final archive checksum evidence and official publication remain
+separate gates; do not rebuild this image because documentation changed.
 
 Older development objectives and product proposals below are historical.
 

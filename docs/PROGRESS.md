@@ -1,11 +1,19 @@
 # Persistent Development Tracker
 
-## Current engineering checkpoint - 2026-12-03
+## Current engineering checkpoint - 2026-12-04
 
-**CCV Core v1.0.0 - PRESENTATION-ONLY REFINEMENT; OWNER APPEARANCE REVIEW NEXT**
+**CCV Core v1.0.0 - BUILT IMAGE FROZEN; OPTIONAL EXTERNAL DEPLOYMENT DOCUMENTATION**
 
 The retained v0.9.2 functional baseline/evidence below remains unchanged.
-The new release binary is separate and not yet built/live-qualified.
+The release image is separate from the live-qualified v0.9.2 binary. The owner
+reports built-image installation, isolated runtime validation and actual SSH
+menu rendering passed on CC 10.15.0.2; no new live migration pass is claimed.
+Built application revision: `2a7d0da9389311dec8d8934991cd8a6dcb14afb6`.
+Image: `ccv-core:1.0.0`, ID
+`sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
+Application 1.0.0/schema 1.0 are unchanged. Later documentation commits are not
+the image build revision and do not require a rebuild. The actual archive
+SHA-256 was not provided with this owner report; it is not inferred from image ID.
 
 - Revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Checkpoint: checkpoint/ccv-core-v092-functional
@@ -41,11 +49,64 @@ Closed and owner-accepted: QF-01 documentation consolidation.
 Closed and owner-accepted: QF-02 consolidated offline release regression.
 
 Current activity: QF-06 restricted release packaging preparation.
-Local version/presentation source/focused preparation complete; appliance image
-build/export evidence and final owner acceptance/publication pending.
+Local version/presentation preparation, owner appearance approval and source push
+are complete. Appliance installation/runtime/menu passed according to the owner;
+archive checksum evidence and final acceptance/publication remain pending.
 Unavailable QF-03/QF-04 and outstanding QF-05 scenarios are deferred, not passed.
 
+### LF-009-DOC - Optional external utility server deployment
+
+- Objective/priority: P1; document two optional deployment topologies without
+  changing the existing application/image. Owner decision supersedes exclusive
+  appliance-local architecture, not historical qualification/security boundaries.
+- Dependencies/approval: current owner-authorized documentation task; frozen
+  built application revision/image identity above, inspected installer/launcher,
+  Dockerfile/core Compose and existing release documentation.
+- Implementation: diagrams/comparison for appliance-local and centralized Linux
+  x86_64 Docker; external prerequisites, protected installation, GitHub-pinned
+  source, approved archive verification/load/reuse, offline/live startup,
+  file custody/backup/transfer and evidence boundaries. No new development phase.
+- Compatibility findings: installer has no Radware-specific storage prefix,
+  requires clean pinned Git HEAD and matching existing image; local rootful
+  Docker only, rejects rootless/userns. Custom runtime is supported through
+  CCV_CORE_DATA_DIR and must pre-exist with 10001:10001/700. Incoming is fixed
+  as sibling ccv-core-incoming with root:root/700; no incoming override. Proposed
+  /opt/ccv-core/incoming cannot be used literally without separately approved
+  script changes. Documented /opt/ccv-core/ccv-core-incoming instead; no symlink.
+  Compose core stays network none/offline; native launcher provides authorized
+  live bridge mode, optional read-only CA mount and isolated offline/preparation.
+- Files affected: README.md; docs/ARCHITECTURE.md, INSTALLATION.md, OPERATIONS.md,
+  PROJECT.md, DECISIONS.md, RELEASE_NOTES.md, RELEASE_READINESS.md, ROADMAP.md,
+  PROGRESS.md only. Historical sections preserved; earlier pending UI/build
+  statements explicitly dated or superseded by current owner-reported status.
+- Verification status: source/configuration review only; six new/changed Bash
+  blocks parsed with bash -n (not executed), 12 new relative links/anchors resolve,
+  documentation-only scope and diff whitespace checked locally. Historical links
+  excluded after an existing unrelated missing-document link was encountered.
+  No external host,
+  Docker execution, API request, build, dependency install or tests performed.
+  No full regression or migration qualification repeated. External installation/
+  live connectivity remains pending; Ubuntu 22.04/24.04 LTS are candidates only.
+- Evidence: actual script path/flag/permission/network rules support the example;
+  published image ID and appliance installation/runtime/menu pass are
+  owner-reported, not locally reproduced. New archive SHA-256 is not fabricated.
+- Status/blockers: documentation implemented for review; external topology not
+  qualified. No application/installer change is required for the adapted layout.
+  Literal incoming-path override would require separate authorization; no such
+  change is implemented. No image/schema/version change or release publication.
+- Proposed commit: `docs: document optional external CCV Core deployment`.
+  No staging/commit/push is performed by this task; original unrelated README
+  EOF and historical RecoveryLedger blank-line edits remain preserved.
+- Next action: owner reviews the documentation-only diff and proposed commit.
+  Keep deployment checkout pinned to the built revision; deliver current guides
+  separately. External use requires its own approved host/network/security window,
+  not reopening completed appliance-local migration qualification.
+
 ### QF-06-UI - Final bounded interactive CLI refinement
+
+Historical implementation/validation record: later owner appearance approval,
+authorized source push and reported appliance build/runtime/menu results
+supersede pending appearance/build statements below, not the retained test evidence.
 
 - Objective/priority: P0; improve CLI professionalism/readability only, before
   release-image build. No new qualification cycle or migration feature.

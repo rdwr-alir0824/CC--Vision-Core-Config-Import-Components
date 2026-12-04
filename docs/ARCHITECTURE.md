@@ -1,6 +1,6 @@
 # Master Application Architecture
 
-## Current CCV Core release architecture - 2026-12-03
+## Current CCV Core release architecture - 2026-12-04
 
 The authoritative functional baseline is the legacy-first `cc_vision_import`
 runtime at `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`, version 0.9.2.
@@ -10,18 +10,74 @@ plus dependent assertions/documentation. Pre-UI source revision
 `4229c44557aa51f5694d8d92d4e69f7088678faf` is retained.
 Release runtime/image are 1.0.0; the schema and functional architecture are unchanged.
 Earlier experimental frameworks remain preserved but are not the production
-orchestration path or new release prerequisites.
+orchestration path or new release prerequisites. The built 1.0.0 application
+revision is `2a7d0da9389311dec8d8934991cd8a6dcb14afb6`, image ID
+`sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
+Installation, isolated runtime and SSH menu rendering on CC 10.15.0.2 passed
+according to the owner; this is not new live migration evidence.
+
+### Deployment models
+
+Owner decision LF-009 permits both models. It supersedes appliance-only current
+guidance, not historical qualification limits. The application/engine is identical.
+
+**Option A - Appliance-local (existing evidence retained)**
 
 ```text
-Owner / appliance-local terminal
-  -> ccv-core.sh -> dedicated native Docker container
-     -> cc_vision_import.ccv (interactive menu)
-        -> independent object / credential / LDAP / Scheduler operations
-        -> integrated export / assessment / controlled execution
-           -> client + shared HTTP transport + origin-scoped TLS/session policy
-           -> approved local appliance API
-        -> protected external JSON/INI files and sanitized reports
+Engineer --SSH--> Source appliance
+                   Docker: CCV Core --HTTPS--> source management API
+                            |
+                   protected source backup
+                            |
+                 approved protected transfer
+                            v
+Engineer --SSH--> Destination appliance
+                   protected backup + reports
+                            |
+                   Docker: CCV Core --HTTPS--> destination management API
+                   assessment -> separate approvals -> import/readback
 ```
+
+**Option B - External utility server (architecture approved; unqualified)**
+
+```text
+Engineer --restricted SSH--> Dedicated Linux x86_64 server / VM
+                              |
+                         ccv-core.sh
+                              |
+                         Docker: CCV Core
+                         /data protected persistent storage
+                         export -> offline preparation -> assessment
+                                -> separate approvals -> import/readback
+                              |                       |
+                  outbound HTTPS             outbound HTTPS
+                              v                       v
+                      Source management API   Destination management API
+                      Vision / CC             Vision / CC
+                      (no CCV install)        (no CCV install)
+
+Offline mode: Docker network none; no management API connectivity.
+Packages/reports can stay on the utility server when both APIs are reachable.
+```
+
+The diagram does not authorize new product/version directions. Reports and
+implemented readbacks are not a replacement for independent verification.
+
+| Consideration | A - Appliance-local | B - External utility server |
+|---|---|---|
+| Execution host | Participating appliances | Dedicated Linux x86_64 server/VM |
+| Appliance CCV installation | Needed where CCV runs | Not needed |
+| File movement | Protected transfer may be needed | Can remain centralized when both APIs are reachable |
+| Network path | Local API access on each appliance | Container egress/routing/DNS/TLS to both management APIs |
+| Credential custody | Protected appliance runtime | Centralized protected server; restrict administrative access |
+| Operational tradeoff | Uses appliance resources; fewer remote API paths | Separate host/resources; broader management reach must be controlled |
+| Evidence | Existing restricted appliance-local results retained | Installation and live connectivity pending; no external qualification |
+
+Choose A when appliance-local operation is approved and management access from
+another host is not permitted. Choose B when a dedicated approved host can reach
+both interfaces and centralized artifact custody is desirable. Ubuntu 22.04/24.04
+LTS are candidate hosts only, not qualified platforms. Neither model broadens
+migration compatibility or authorizes configuration changes automatically.
 
 | Responsibility | Existing implementation |
 |---|---|
@@ -40,15 +96,22 @@ than intentionally overwritten. Each phase rechecks dependencies. Source IDs
 are not assumed to be destination IDs. Assessment is advisory; existing Device
 identity/placement agreement does not prove credential equality.
 
-The container runs locally on participating appliances; no external production
-utility server, database, new journal or recovery framework is introduced.
-Source/destination exchange protected files through approved transfer channels.
+The container may run on participating appliances or an optional external utility
+server. No database, new journal or recovery framework is introduced.
+Source/destination exchange protected files through approved transfer channels
+when needed; centralized operation does not require an inter-appliance file copy.
 Source access is not required to inspect a previously exported package offline.
 Container runtime uses non-root UID/GID 10001, read-only root, dropped capabilities
 and protected external storage. TLS verification is the default; the current
 launcher supports administrator-supplied read-only CA mounting and explicit lab
 exceptions. Implemented CA support is not a new live trusted-TLS qualification.
-No appliance certificate-store, vendor-container or network changes are required.
+No appliance certificate-store or vendor-container changes are required. External
+operation requires approved management-network reachability, not firewall/TLS bypasses.
+The launcher uses bridge networking for live mode and network none for offline,
+help and file preparation. It publishes no ports and mounts no Docker socket.
+Host/container egress must be restricted to approved API destinations/ports and
+necessary DNS by host/network policy; the application does not implement an
+egress allowlist. Git/image transfer and administrative SSH are host-side needs.
 
 Current evidence is limited to Vision 5.4.9 -> CC 10.15.0.2 existing-destination
 qualification and accepted offline tests. Both appliance executions were
@@ -59,13 +122,14 @@ deferred, not architecturally redesigned or claimed verified.
 The installer requires a clean Git checkout and validates image revision against
 that checkout's HEAD. Keep it pinned to the committed release revision and deliver later
 guides separately. A newer documentation commit must not cause an image rebuild.
-The new image must match the committed 1.0.0 release source, not the historical
-0.9.2 baseline. It requires its own offline image/launcher validation before
-distribution; accepted live migration evidence remains v0.9.2 evidence.
+The existing image must match the built 1.0.0 revision above, not the historical
+0.9.2 baseline or a subsequent documentation commit. Owner-reported appliance
+offline validation has passed; external installation/connectivity has not.
+Accepted live migration evidence remains v0.9.2 evidence.
 Build/export provenance is defined in [RELEASE_BUILD.md](RELEASE_BUILD.md).
 The new helper is added only to the core stage's explicit COPY list; container
-security/default-stage behavior is unchanged. Owner CLI appearance review is the
-next gate, before any new image build, push, tag or publication.
+security/default-stage behavior is unchanged. Owner appearance approval and source
+push are complete; no rebuild, official tag or publication is part of this update.
 
 Uncertain writes require independent read-only reconciliation and owner approval,
 not automatic rollback or retry. Local close is not remote logout proof; hard DNS
@@ -74,8 +138,9 @@ See [OPERATIONS.md](OPERATIONS.md) for operator disposition.
 
 ## Historical CCV Core portable deployment architecture - 2026-11-28
 
-Pending implementation/qualification statements in this dated section describe
-that checkpoint only, not the current runtime above.
+Pending implementation/qualification and appliance-only statements in this dated
+section describe that checkpoint only. LF-009 supersedes appliance-only topology
+restrictions, not evidence, security controls or the current runtime above.
 
 The approved application architecture below remains unchanged.
 

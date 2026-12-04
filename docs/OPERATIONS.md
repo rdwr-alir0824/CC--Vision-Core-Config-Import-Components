@@ -17,6 +17,17 @@ execution are outside the retained live-qualified claim. Their deferral is not
 permission to use them automatically in production. New operations require an
 owner-approved target, scope and controlled window.
 
+## Deployment choice and fixed image provenance
+
+Use either appliance-local deployment or the optional external utility server
+described in [ARCHITECTURE.md](ARCHITECTURE.md#deployment-models). The owner reports
+1.0.0 installation/isolated runtime/actual SSH menu passed on CC 10.15.0.2.
+External-host installation and live connectivity are pending, not passed.
+Both models use application revision `2a7d0da9389311dec8d8934991cd8a6dcb14afb6`
+and image ID
+`sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
+Do not rebuild or point the installer at a newer documentation commit.
+
 ## Starting and exiting
 
 From the pinned application directory:
@@ -155,6 +166,87 @@ mounts it read-only and validates it. Do not modify appliance certificate stores
 A certificate/hostname failure must stop the operation, not trigger a production
 exception. Explicit session/origin lab exceptions do not prove controller identity
 or production trust. Live CA qualification is deferred, not claimed passed.
+
+## External utility server workflow
+
+These are instructions for separately authorized future operations, not a request
+to repeat accepted qualification. Complete the [external installation prerequisites](INSTALLATION.md#option-b-external-utility-server)
+first. No CCV Core installation is needed on source/destination appliances in
+this model; their existing authorized HTTPS management APIs must be reachable
+from the container, not just from the server's shell.
+
+In each SSH session:
+
+```bash
+cd /opt/ccv-core/app
+export CCV_CORE_IMAGE=ccv-core:1.0.0
+export CCV_CORE_DATA_DIR=/opt/ccv-core/runtime/core
+export CCV_ALLOW_INSECURE_TLS_EXCEPTION=false
+```
+
+Set `CCV_CORE_CA_FILE` to an approved readable PEM CA bundle outside app/runtime
+when the image's default trust store is insufficient. Keep the existing hostname
+and chain validation enabled. Allow only approved source/destination management
+IP/hostname and HTTPS ports (443 or configured API port), plus required DNS.
+The live launcher uses Docker bridge egress, no published inbound ports and no
+Docker-socket mount; apply appropriate host/network egress controls. Never
+disable a firewall, use privileged mode or select unverified TLS to solve routing.
+
+1. Launch `./ccv-core.sh` for separately authorized source export (menu 8 or the
+   existing individual exports). Select the actual source product/version and
+   management address; credentials are entered at hidden prompts. Exported
+   relative filenames land in `/data`, the protected runtime directory above.
+2. Exit. Use `./ccv-core.sh --offline` for menu 11 integrity inspection or menu 3
+   credential preparation into a new output file. No source connection is needed
+   for these operations; the original is preserved.
+3. Relaunch live for menu 9. Select the local source backup and separately enter
+   the destination product/version/address and credentials. Review the
+   read-only assessment and save its report; it is not execution approval.
+4. Only under separately approved scope, use menu 10 (or an individual import)
+   with all existing discovery/scope/phase/Scheduler approvals. Preserve the
+   report and reconcile uncertain or partial outcomes. Implemented readbacks
+   and reports do not replace independent authorized verification.
+5. When both APIs are reachable, the package can stay on this server throughout.
+   If only one is reachable, use protected transfer to another approved runtime;
+   never add public exposure or weaken segmentation to force centralized access.
+
+### Incoming files and transfer
+
+The existing preparation command reads only `/opt/ccv-core/ccv-core-incoming/`;
+`/opt/ccv-core/incoming/` is not a supported override. Approved SSH/SFTP uploads
+must be root-owned regular non-symlink files with one hard link and mode 600.
+Use safe `.json`/`.ini` filenames without directory components. For example,
+after an authorized upload of the synthetic-named file below and trusted hash
+comparison (not for the preserved laboratory package):
+
+```bash
+./ccv-core.sh --prepare-file transferred-package.json
+```
+
+This uses network none, preserves the uploaded original and publishes a new
+runtime copy owned by 10001:10001, mode 600; it refuses an existing output.
+It is not necessary for backups exported directly to runtime by this application.
+No incoming-directory environment variable is supported.
+
+For transfers to another appliance/server, compare the selected file's SHA-256
+before transfer, after upload and after preparation. Keep the destination copy
+in protected incoming storage and use that destination's existing preparation
+command. Internal package hashes and file SHA-256 serve different purposes;
+neither authenticates an untrusted sender. Never attach credentials, raw packages
+or sensitive reports to Git, GitHub releases or general troubleshooting output.
+
+### Persistent backups and custody
+
+Quiesce CCV operations before backing up runtime/incoming data; do not take a
+backup while an export/import/report write is in progress. Use the organization's
+approved encrypted backup and SSH/SFTP process to a separate protected location.
+Preserve numeric ownership/modes (runtime 10001:10001/700, runtime files 600;
+incoming root:root/700 with eligible uploaded files root-owned/600).
+Retain immutable original packages, prepared packages, assessments, execution
+reports and transfer hashes with restricted access and approved retention.
+Do not store data inside the application checkout/image or treat a container
+restart/image rollback as controller rollback. Restoring a backup must not
+silently overwrite current runtime files or trigger imports.
 
 ## Failure and uncertain-write disposition
 
