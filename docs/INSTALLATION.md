@@ -2,8 +2,9 @@
 
 ## Release boundary
 
-This guide is prepared for the restricted release; final owner acceptance and
-publication are pending. Application/image version is **1.0.0**, schema **1.0**.
+The restricted release is owner-approved and
+[published](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0).
+Application/image version is **1.0.0**, schema **1.0**.
 The functional baseline is qualified v0.9.2 revision
 `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`; the new release uses its own source
 commit, image ID and offline packaging/runtime evidence.

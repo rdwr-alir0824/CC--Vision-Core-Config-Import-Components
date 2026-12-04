@@ -25,9 +25,11 @@ scenarios are deferred, not passed. No additional Vision export is requested.
 The exact release claim is in [API_MATRIX.md](API_MATRIX.md); implementation
 coverage must not be confused with live-qualified creation or operational use.
 
-QF-06 packaging preparation and current documentation are the active work.
-Final owner acceptance of scope, exclusions, security/operational limitations
-is required before v1.0.0 publication. Version alignment to 1.0.0 is authorized.
+QF-06 packaging/publication is complete. Final owner acceptance of restricted
+scope, exclusions and security/operational limitations was granted;
+[v1.0.0](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0)
+is published with all twelve remote asset digests verified. Future live operations
+still require their own authorization; version alignment to 1.0.0 is unchanged.
 See [RELEASE_READINESS.md](RELEASE_READINESS.md) and
 [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -59,8 +61,8 @@ The fixed sibling incoming-directory name is documented, not changed.
 Preserve built provenance above; later documentation-only commits are not image
 revisions. Downloaded archive/provenance/revision checksums and static image
 identity now verify; see [distribution evidence](RELEASE_DISTRIBUTION.md).
-Final owner tag/publication approval remains required; do not rebuild this image
-because documentation changed.
+Final owner tag/publication approval was granted and publication is verified;
+do not rebuild this image because documentation changed.
 
 Older development objectives and product proposals below are historical.
 

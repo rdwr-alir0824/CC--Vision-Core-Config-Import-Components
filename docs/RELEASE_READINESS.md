@@ -6,15 +6,21 @@
 
 - Application: CCV Core
 - Release application/image version: 1.0.0
-- Status: downloaded distribution verified; final owner publication approval pending; external deployment unqualified
+- Status: owner-approved v1.0.0 published; all twelve remote asset digests verified; external deployment unqualified
 - Branch: develop/ccv-core
 - Qualified functional baseline: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Built application revision: 2a7d0da9389311dec8d8934991cd8a6dcb14afb6
 - Owner-verified image ID: sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e
 - Functional checkpoint: checkpoint/ccv-core-v092-functional
 - Migration package schema: 1.0
-- Development status: frozen; restricted release preparation complete,
-  final owner acceptance/publication pending.
+- Development status: frozen; restricted release published and verified.
+
+Final owner approval was granted on 2026-12-04 for the restricted support scope,
+evidence documentation, annotated tag and twelve-asset release:
+[CCV Core v1.0.0](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0).
+The remote annotated tag peels to the built application revision. Unchecked
+future-operation/trusted-TLS/transcript items below do not reopen the accepted
+release or imply an independent qualification pass.
 
 This section describes the current functional application.
 Earlier experimental architecture and qualification records
@@ -276,7 +282,8 @@ image/provenance/revision SHA-256 values match, as do the archived config digest
 version/revision/base labels and all seven rootfs layer digests. Source bundle
 and byte-exact ZIP verification pass. Application-information/normal-exit
 transcripts were not provided and are not independently marked passed.
-The official tag/publication reference remains pending. Preserve the built image; the
+The official tag/release are now published; all remote asset digests verify.
+Preserve the built image; the
 earlier [build procedure](RELEASE_BUILD.md) is preparation history, not a request
 to rebuild. External documentation does not reopen qualification.
 
@@ -305,9 +312,9 @@ recorded in [PROGRESS.md](PROGRESS.md).
 - [x] Unavailable QF-03/QF-04 and outstanding QF-05 scenarios labeled deferred,
   not passed; no additional cycles requested.
 - [x] Current release guides, exact scope, limitations and version plan prepared.
-- [ ] Accept the restricted existing-destination claim, including no live
+- [x] Accept the restricted existing-destination claim, including no live
   clean Site/Device/LDAP creation, other-version or CC-to-CC replication claim.
-- [ ] Accept unqualified Device/LDAP/job behavior, ERT/GEO/cardinality limits and
+- [x] Accept unqualified Device/LDAP/job behavior, ERT/GEO/cardinality limits and
   other documented operational limits without treating them as passed.
 - [x] Owner authorized official application/image 1.0.0 version-only alignment,
   schema 1.0 unchanged, with a separately built new binary and no old-image overwrite.
@@ -321,7 +328,7 @@ recorded in [PROGRESS.md](PROGRESS.md).
   and authorized live-connectivity evidence; no mandatory new release cycle.
 - [ ] Review the new image's offline import/version/schema/TLS initialization
   and native-launcher evidence; do not infer a new live migration pass.
-- [ ] Bind any published binary to actual qualified image ID/revision,
+- [x] Bind the published binary to its actual image ID/revision,
   version/base provenance and archive SHA-256; retain exact destination image
   traceability or exclude an untraceable binary.
 - [x] Downloaded image/provenance/revision hashes match owner-approved values;
@@ -332,14 +339,15 @@ recorded in [PROGRESS.md](PROGRESS.md).
   no insecure production bypass or appliance OS/vendor/network changes.
 - [ ] Approve credential/artifact custodian, restricted transfer/storage,
   retention/disposal and uncertain-write recovery procedure.
-- [ ] Authorize exact documentation/release reference and publication, excluding
+- [x] Authorize exact documentation/release reference and publication, excluding
   operational exports, credentials and protected evidence; preserve existing
   functional checkpoints. Git write/publication actions require explicit approval.
-- [ ] Record owner acceptance date/reference and accepted support statement.
+- [x] Record owner acceptance on 2026-12-04 and the restricted support statement.
 
-Unchecked items are owner/provenance/publication decisions, not requests to
-reopen accepted functionality or repeat qualification. Release is not published
-or finally accepted by this checklist's preparation.
+The release is owner-approved, published and independently verified at the
+artifact/tag level. Remaining unchecked future-operation or unavailable
+transcript items are not requests to reopen accepted functionality or repeat
+qualification; production/live use still needs its own authorization.
 
 ### Deferred procedures retained for reference
 

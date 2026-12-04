@@ -18,9 +18,9 @@ in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 | QF-03 | Fresh clean-destination integrated migration | Deferred, not passed: no separate destination |
 | QF-04 | Cross-version and CC-to-CC qualification | Remaining directions deferred, not passed: appliances unavailable |
 | QF-05 | Operational validation and trusted TLS | Outstanding scenarios deferred, not passed; limits require owner acceptance |
-| QF-06 | Release packaging and acceptance | Owner-reported image installation/runtime/menu/export passed; downloaded distribution/source integrity verified; final owner tag/publication approval pending |
+| QF-06 | Release packaging and acceptance | Owner-approved complete; source/image/distribution verified; all twelve uploaded asset digests match |
 | LF-009 | Optional external utility server documentation | Architecture owner-approved; implementation-compatible instructions prepared; external installation/live connectivity pending, not passed |
-| v1.0.0 | Final release publication | Pending |
+| v1.0.0 | Final release publication | Published and verified: annotated tag targets exact built application revision |
 
 QF-02 ran once on Python 3.13.14: 1,188 tests in 781.533 seconds, exit code 0.
 Exact skip reasons and the external full-log location/hash are recorded in
@@ -28,9 +28,10 @@ Exact skip reasons and the external full-log location/hash are recorded in
 establish runtime qualification.
 
 Downloaded archive/provenance/revision checksums and source artifacts now verify;
-see [distribution evidence](RELEASE_DISTRIBUTION.md). The next release activity is
-[final owner release acceptance](RELEASE_READINESS.md#final-owner-release-acceptance-checklist),
-not a new lab cycle. Only CC 10.15.0.2 is available. Preserve the Vision 5.4.9
+see [distribution evidence](RELEASE_DISTRIBUTION.md).
+[Final owner approval and publication](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0)
+are complete; no further release or laboratory cycle is required.
+Only CC 10.15.0.2 is available. Preserve the Vision 5.4.9
 package and successful existing-destination evidence; request no further Vision
 export or repeated migration. Clean creation, other versions and operational
 checks do not become passed through deferral.
@@ -41,7 +42,8 @@ release. Application/report/image are aligned to 1.0.0; schema remains 1.0.
 The owner authorized version-only alignment, focused checks and a separate
 release-image build/export. Preserve the old image and all prior evidence.
 Source commit/transfer, new-image provenance and exact build commands are in
-[RELEASE_BUILD.md](RELEASE_BUILD.md). Final tagging/publication remain unauthorized.
+[RELEASE_BUILD.md](RELEASE_BUILD.md). Final tagging/publication were owner-authorized
+and completed; historical build instructions are not a request to rebuild.
 
 The built image is now frozen at application revision
 `2a7d0da9389311dec8d8934991cd8a6dcb14afb6`, image ID

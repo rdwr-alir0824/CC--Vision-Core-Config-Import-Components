@@ -1,7 +1,13 @@
 # CCV Core v1.0.0 distribution evidence
 
-Status: locally verified publication candidate, 2026-12-04. Final owner approval
-is required before the official annotated tag or GitHub release is created.
+Status: owner-approved release published and verified, 2026-12-04:
+[CCV Core v1.0.0](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0).
+The annotated tag targets the built application revision; all twelve uploaded
+asset SHA-256 digests match the locally verified distribution. Evidence was
+committed at 09125395f3bd6fa52577cb688a6a3ae3ba0c2229 before publication.
+The preparation evidence below and shipped supplemental metadata retain their
+original preparation scope; later documentation does not replace the image or
+the approved a97 documentation snapshot.
 No image rebuild, application change, regression or migration qualification was
 performed during this verification.
 
@@ -18,8 +24,8 @@ performed during this verification.
 | Approved Python base image ID | sha256:1027b00b5e347f838a953a6788820eaa24d51a61a13570020011bb85b86ae598 |
 
 The documentation revision is not the image build revision. This evidence
-record is a subsequent documentation-only preparation update; it is not part
-of either identified snapshot until separately committed. Installing the image
+record is a subsequent documentation-only update; it is not part
+of either identified snapshot. Installing the image
 still requires the clean Git checkout pinned to the built application revision.
 Do not rebuild because newer documentation exists.
 
@@ -90,8 +96,8 @@ separately. Each distribution has its own revision reference and checksums.
 
 ## Publication scope and approval
 
-Official proposed title: **CCV Core v1.0.0**. The annotated v1.0.0 tag must
-target the built application revision, not documentation HEAD.
+Official published title: **CCV Core v1.0.0**. The annotated v1.0.0 tag
+targets the built application revision, not documentation HEAD.
 
 Appliance-local deployment retains its restricted evidence. External Linux
 utility-server deployment is officially documented, but external installation
@@ -107,7 +113,7 @@ live trusted-TLS qualification are not newly claimed.
 See [release notes](RELEASE_NOTES.md), [compatibility](API_MATRIX.md) and
 [final acceptance checklist](RELEASE_READINESS.md#final-owner-release-acceptance-checklist)
 for all retained exclusions and operational/security limitations. Final approval
-must accept that restricted scope and authorize the exact tag/release/assets.
+accepted that restricted scope and authorized the exact tag/release/assets.
 Only explicitly selected image/source/documentation/manifest assets may be
 published. Never include migration packages, credential files or protected
 laboratory logs; do not recursively upload the downloads or runtime directory.

@@ -14,7 +14,9 @@ rendering passed on CC 10.15.0.2 with image ID
 `sha256:2789e1fcb756113cf3d602674f02cd96aa39cc737e667a6ff5822c57c9694b4e`.
 Preserve this image and `ccv-core:0.9.2` with all historical evidence.
 Later documentation commits are not image build revisions and require no rebuild.
-Final tagging/publication remain pending.
+The owner-approved [CCV Core v1.0.0 release](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0)
+is published. The annotated tag targets the built application revision, not
+the newer documentation commits; all twelve uploaded asset SHA-256 digests verify.
 
 Downloaded image/provenance/revision checksums and all seven archived layer
 digests have now been verified locally. See the [distribution evidence](docs/RELEASE_DISTRIBUTION.md)

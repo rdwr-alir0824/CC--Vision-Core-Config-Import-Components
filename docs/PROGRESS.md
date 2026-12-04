@@ -2,7 +2,7 @@
 
 ## Current engineering checkpoint - 2026-12-04
 
-**CCV Core v1.0.0 - DISTRIBUTION VERIFIED; FINAL PUBLICATION APPROVAL PENDING**
+**CCV Core v1.0.0 - RELEASE PUBLISHED; EXTERNAL QUALIFICATION DEFERRED**
 
 The retained v0.9.2 functional baseline/evidence below remains unchanged.
 The release image is separate from the live-qualified v0.9.2 binary. The owner
@@ -49,15 +49,45 @@ Closed and owner-accepted: QF-01 documentation consolidation.
 
 Closed and owner-accepted: QF-02 consolidated offline release regression.
 
-Current activity: QF-06 restricted release packaging preparation.
+QF-06 restricted release packaging/publication is complete and owner-approved.
 Local version/presentation preparation, owner appearance approval and source push
 are complete. Appliance installation/runtime/menu passed according to the owner;
 distribution export also passed according to the owner. Downloaded archive/
 provenance/revision hashes and static image identity now pass locally; final
-owner acceptance, tag and publication remain pending.
+owner acceptance was granted, the annotated tag was pushed and the release
+was published with all twelve uploaded asset SHA-256 digests verified.
 Unavailable QF-03/QF-04 and outstanding QF-05 scenarios are deferred, not passed.
 
+### QF-06-PUB completion - 2026-12-04
+
+- Final owner approval granted for the restricted scope, explicit twelve-asset
+  set, evidence-documentation commit/push, annotated v1.0.0 tag and publication.
+- Release: [CCV Core v1.0.0](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0).
+  GitHub release ID 469579307; stable, published, not draft/prerelease.
+- Annotated tag object 2f82b04cb6dad2e4687cc6de0e6c429a686f4fda; verified remote
+  peeled target 2a7d0da9389311dec8d8934991cd8a6dcb14afb6.
+- Evidence documentation commit 09125395f3bd6fa52577cb688a6a3ae3ba0c2229
+  was pushed and remains distinct from the image build and approved shipped
+  documentation snapshot a97fa9c233d76ca3076f31d66a526e66ada6ddac.
+- Every uploaded asset name/size and GitHub SHA-256 digest matches the verified
+  local set. SHA256SUMS digest:
+  71d94e811e2af32e38fde2136547b4e938eb0858f3df67a7777bcb3de2e48656.
+  Release body matches the approved proposal with the actual evidence commit.
+- Approved documentation patch normalized through Git's text EOL handling;
+  staged content/whitespace validation passed. Original unrelated README EOF
+  and historical PROGRESS blank-line edits remain excluded and unstaged.
+- No Docker rebuild/run, code change, tests, regression, live API operation,
+  migration or configuration reset. Existing image, source distribution and
+  qualified historical checkpoints are unchanged.
+- External installation/live connectivity and other deferred qualification
+  scenarios remain deferred. No new laboratory/development cycle is required.
+- Status: publication verified complete. Subsequent documentation-only closure
+  records are not image build revisions. No further publication action required.
+
 ### QF-06-PUB - Final publication preparation
+
+Historical preparation record below: final approval and publication completion
+above supersede pending commit/tag/publication statements, not evidence limits.
 
 - Objective/priority: P0; verify final distribution and prepare the official
   CCV Core v1.0.0 release without rebuilding, running tests or repeating migration.

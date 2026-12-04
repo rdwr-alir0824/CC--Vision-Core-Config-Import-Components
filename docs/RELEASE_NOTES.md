@@ -3,7 +3,9 @@
 Status: appearance approved; the owner reports built-image installation,
 isolated runtime and actual SSH menu rendering passed on CC 10.15.0.2.
 Downloaded distribution checksums and static archive identity now pass locally.
-Final owner acceptance/tagging/publication remain pending.
+Final owner approval was granted; the annotated tag and
+[CCV Core v1.0.0 release](https://github.com/rdwr-alir0824/vision-cc-migrator/releases/tag/v1.0.0)
+are published with all twelve remote asset SHA-256 digests verified.
 Application/image version is 1.0.0. Optional external deployment is
 documented but not externally qualified; no image rebuild accompanies it.
 
@@ -207,8 +209,11 @@ rootfs layer digests verify without Docker execution. See
 [distribution evidence](RELEASE_DISTRIBUTION.md) for exact hashes, source
 verification and publication identity. Application-information and normal-exit
 transcripts were not downloaded, so no independent pass for those checks is
-claimed. No external-host execution is fabricated. Final acceptance/publication
-remains pending, not an additional live migration cycle.
+claimed. No external-host execution is fabricated. Final owner approval and
+publication are complete, not an additional live migration cycle. The annotated
+tag targets the built revision; evidence commit
+09125395f3bd6fa52577cb688a6a3ae3ba0c2229 and later closure records are documentation
+only. The shipped documentation snapshot remains the explicitly identified a97 revision.
 
 No confirmed functional release-blocking defect is established by the accepted
 offline or retained live results. Remaining closure decisions are scope/risk
