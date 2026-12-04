@@ -306,6 +306,7 @@ class MigrationAssessmentTests(unittest.TestCase):
                 )
 
                 self.assertTrue(report["assessment_only"])
+                self.assertEqual(report["application_version"], "1.0.0")
                 self.assertTrue(report["requires_revalidation"])
                 self.assertEqual(report["configuration_writes"], 0)
 

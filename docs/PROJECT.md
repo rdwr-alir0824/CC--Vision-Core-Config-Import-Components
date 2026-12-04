@@ -1,6 +1,40 @@
 # Project Foundation
 
-## CCV Core product and deployment direction - 2026-11-28
+## Current release objective - 2026-12-03
+
+Release the existing functional CCV Core application within an explicitly
+accepted evidence-limited scope, not an indefinite qualification program.
+The release runtime/image version is 1.0.0, derived through version-only changes
+from qualified revision `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`; package schema
+remains 1.0. QF-01 and QF-02 are closed and owner-accepted. The owner authorized
+version-only code/default/assertion alignment, focused packaging validation and
+a separate new release-image build. Functional changes, additional features,
+full regression repeats, live migration repeats and lab resets remain prohibited.
+
+Only Cyber Controller 10.15.0.2 is currently available. Preserve the existing
+Vision 5.4.9 package and successful existing-destination migration evidence.
+Unavailable clean-destination, cross-version and outstanding operational
+scenarios are deferred, not passed. No additional Vision export is requested.
+The exact release claim is in [API_MATRIX.md](API_MATRIX.md); implementation
+coverage must not be confused with live-qualified creation or operational use.
+
+QF-06 packaging preparation and current documentation are the active work.
+Final owner acceptance of scope, exclusions, security/operational limitations
+is required before v1.0.0 publication. Version alignment to 1.0.0 is authorized.
+See [RELEASE_READINESS.md](RELEASE_READINESS.md) and
+[RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+The frozen installer requires Git and a clean pinned checkout. A Git-free
+consumer installer or new distribution framework is not part of this release.
+Build the new `ccv-core:1.0.0` once from its committed release source and the
+approved qualified base. Preserve `ccv-core:0.9.2`; never retag it as 1.0.0.
+Distributed images must match the pinned release checkout, not the baseline or
+a later documentation HEAD. Source transfer/checksums are in
+[RELEASE_BUILD.md](RELEASE_BUILD.md).
+
+Older development objectives and product proposals below are historical.
+
+## Historical CCV Core product and deployment direction - 2026-11-28
 
 The owner approved CCV Core as a portable engineering product
 for independent deployments by different engineers across

@@ -1,5 +1,55 @@
 # API Evidence and Compatibility Discovery Matrix
 
+## Current restricted release compatibility - 2026-12-03
+
+Release application runtime: 1.0.0; functional baseline v0.9.2 revision
+`b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`; migration schema: 1.0.
+QF-01/QF-02 are closed and owner-accepted. This release preparation adds no
+endpoints and makes no vendor certification or version-family support claim.
+Version-only source equivalence and focused checks do not make the newly built
+1.0.0 image live-qualified. Its own offline packaging/runtime evidence is required;
+existing live results below remain explicitly v0.9.2 results.
+
+### Exact evidence-backed release claim
+
+| Capability / exact pair | Evidence and allowed claim |
+|---|---|
+| Vision 5.4.9 source package | Fresh integrated export of 101 records was qualified and its transfer hash verified. Preserve the existing package; no new Vision export is required. |
+| Offline package/credential preparation | Integrity and a separate modified package were verified; 35 Device entries/105 protocol changes, original hash/hierarchy/non-access fields and LDAP/Scheduler preserved. Actual Device authentication remains unqualified. |
+| Vision 5.4.9 -> CC 10.15.0.2 assessment | Existing-destination read-only assessment: 21 CREATE, 79 SKIPPED, 1 UNRESOLVED; zero configuration writes requested. Eligibility is not creation proof. |
+| Same pair, controlled execution | 19 authorized Scheduler creations succeeded; 79 records skipped, 2 intentionally excluded, 1 blocked, no failures. Independent comparison passed 10/10 checks; existing configuration was preserved. |
+| Clean Site/Device/LDAP creation | Implemented/offline-mocked, not established by this live run: Physical source was empty and Organization/LDAP configuration was preserved, not recreated. Outside the live-qualified release claim. |
+| Existing Scheduler configuration | Existing tasks preserved; created tasks matched approved source intent under explicit creator/reference/runtime normalization. No claim of actual scheduled-job execution. |
+| Appliance runtime | Vision 5.4.9 and CC 10.15.0.2 execution passed in retained evidence. Vision image revision was verified; retain exact destination image ID/revision before labeling a distributed image traceable. |
+| Cyber Controller native export | Implemented/offline-tested; retained destination comparison evidence is not a new fresh native-package export cycle or proof of CC-to-CC replication. No additional export cycle is required for this restricted release. |
+
+Qualification artifact names/hashes, exact result counts and known limits are
+preserved in [RELEASE_READINESS.md](RELEASE_READINESS.md). Historical evidence is
+retained, not re-executed or strengthened by documentation review.
+
+### Deferred, not passed
+
+| Scenario | Disposition for restricted v1.0.0 |
+|---|---|
+| Clean destination / clean hierarchical and LDAP creation (QF-03) | Deferred: no separate clean destination available; excluded from live-qualified claim |
+| Vision 5.4.9 -> CC 10.10.x / CC 10.12.x | Deferred: destinations unavailable; earlier component evidence does not establish integrated support |
+| Vision 5.4.6 -> CC 10.15.0.2 | Deferred: Vision unavailable; no new export/assessment result received |
+| CC 10.10.x / CC 10.12.x -> CC 10.15.0.2 | Deferred: sources unavailable |
+| CC 10.15.0.2 -> separate CC destination | Deferred: only one appliance available; no replication claim |
+| Device authentication, LDAP user access/roles, actual Scheduler jobs | Deferred outstanding QF-05 operational checks, not passed |
+| ERT/GEO and untested Scheduler type/cardinality combinations | Excluded/unqualified for this release; old ERT rejection unconfirmed, no universal singleton or unsupported-version conclusion |
+| Trusted TLS / custom CA live validation | Implementation/offline evidence retained; live validation deferred, not certified. Production operation still requires trusted TLS. |
+
+The owner authorized deferral for release preparation; final acceptance of this
+restricted support statement and residual risks remains pending. Other
+implemented menu features remain available without being newly live-certified.
+No environment version, build or appliance image identity is inferred from an
+unexecuted command block.
+
+Older API records below retain their exact dated evidence levels and historical
+experimental scope. Statements such as "mock-only" or "not implemented" apply to
+their checkpoints, not to every current feature.
+
 ## Legacy-first CLI orchestration - CCV-LF-1D, 2026-11-27
 
 The CLI adds **no endpoints**. It invokes approved source export and destination

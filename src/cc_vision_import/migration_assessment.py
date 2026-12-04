@@ -44,7 +44,7 @@ from .migration_package import (
 )
 
 
-APPLICATION_VERSION = "0.9.2"
+APPLICATION_VERSION = "1.0.0"
 
 TREE_COMPONENTS = {
     "physical": "Physical",

@@ -5,18 +5,28 @@
 ### Authoritative application baseline
 
 - Application: CCV Core
-- Version: 0.9.2
-- Status: FUNCTIONALLY QUALIFIED FOR TESTED SCOPE
+- Release application/image version: 1.0.0
+- Status: VERSION-ONLY RELEASE PREPARATION; retained v0.9.2 functional evidence
 - Branch: develop/ccv-core
-- Qualified revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
+- Qualified functional baseline: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
+- Release source revision: recorded in distributed ccv-core-1.0.0-revision.txt
 - Functional checkpoint: checkpoint/ccv-core-v092-functional
 - Migration package schema: 1.0
-- Development status: frozen pending final release qualification.
+- Development status: frozen; restricted release preparation complete,
+  final owner acceptance/publication pending.
 
 This section describes the current functional application.
 Earlier experimental architecture and qualification records
 retain their historical scope and must not be interpreted
 as the current application implementation status.
+
+QF-01 and QF-02 are closed and owner-accepted. The owner has directed release
+closure using retained evidence: only CC 10.15.0.2 is available. Unavailable
+QF-03/QF-04 and outstanding QF-05 scenarios are deferred, not passed. No additional
+Vision exports, successful-migration repeats, full regressions, configuration resets
+or new features are part of this closure. The owner authorized version-only
+alignment to 1.0.0 and a separate new release-image build/offline validation.
+Do not overwrite/retag the qualified 0.9.2 image or imply the new binary was live-tested.
 
 ### Architecture and deployment
 
@@ -163,27 +173,53 @@ not digital signatures or proof of source authenticity.
 
 | Source | Destination | Current status |
 |---|---|---|
-| Vision 5.4.9 | CC 10.10.x | Earlier individual component evidence; final integrated qualification pending |
-| Vision 5.4.9 | CC 10.12.x | Final integrated qualification pending |
-| Vision 5.4.9 | CC 10.15.x | v0.9.2 qualified against existing destination; clean creation pending |
-| CC 10.10.x | CC 10.15.x | Live integrated qualification pending |
-| CC 10.12.x | CC 10.15.x | Live integrated qualification pending |
-| CC 10.15.x | CC 10.15.x | Separate destination replication pending |
+| Vision 5.4.9 | CC 10.10.x | Deferred, not passed: unavailable; earlier component evidence retained |
+| Vision 5.4.9 | CC 10.12.x | Deferred, not passed: unavailable |
+| Vision 5.4.9 | CC 10.15.0.2 | Existing-destination v0.9.2 qualification passed for retained scope; clean creation deferred |
+| Vision 5.4.6 | CC 10.15.0.2 | Deferred, not passed: source unavailable; no additional export |
+| CC 10.10.x | CC 10.15.0.2 | Deferred, not passed: source unavailable |
+| CC 10.12.x | CC 10.15.0.2 | Deferred, not passed: source unavailable |
+| CC 10.15.0.2 | Separate CC destination | Deferred, not passed: only one appliance available; no replication claim |
 
 Version families are qualification targets, not vendor
 certification of every patch release.
 
-### Remaining release gates
+### Restricted release scope and closure items
 
-- Fresh clean-destination integrated creation.
-- Remaining cross-version migration qualification.
-- Cyber Controller-to-Cyber Controller replication.
-- Actual Device authentication and LDAP access validation.
-- Actual execution of migrated Scheduler jobs.
-- ERT/GEO compatibility disposition.
-- Verified TLS and trusted CA configuration.
-- Appliance deployment approval and operational documentation.
-- Final release acceptance and v1.0.0 publication.
+The exact evidence-backed live claim is Vision 5.4.9 -> CC 10.15.0.2 against an
+existing destination: integrated source export, read-only assessment, preservation
+of existing configuration and 19 authorized Scheduler creations with independent
+comparison. Offline package/credential preparation and implemented functionality
+are separately qualified at their actual evidence level.
+
+This run did not clean-create Sites, Devices or LDAP permissions: Physical was
+empty and Organization/LDAP configuration was preserved. Do not convert SKIPPED
+records into creation evidence or claim real Device access/job execution.
+The existing package at
+`/opt/radware/storage/scripts/ccv-runtime/core/vision-v092-qualification.json`
+and completed evidence remain unchanged.
+
+QF-03 clean creation, unavailable QF-04 directions/replication and outstanding
+QF-05 Device/LDAP/job, ERT/GEO/cardinality and live trusted-TLS scenarios are
+deferred, not passed. They are excluded from the live-qualified release statement,
+not automatic prerequisites to another mandatory laboratory cycle.
+Deferral for preparation is authorized; final restricted-scope/risk acceptance
+is still required.
+
+Only genuine publication closure items remain:
+
+- Owner acceptance of exact scope, deferred exclusions and residual risks.
+- Official application/report/image version 1.0.0; preserve schema 1.0 and
+  historical producer versions; see [RELEASE_NOTES.md](RELEASE_NOTES.md).
+- Exact source/image/archive provenance for any distributed qualified binary.
+  Retain the destination image ID/revision or exclude an untraceable binary.
+- Deployment, trusted-TLS prerequisites, credential custody/retention and
+  publication approval.
+
+No confirmed application defect is established by the accepted regression or
+retained live success. Lack of clean/other-version/operational evidence is a
+documented support limit, not proof of a release-blocking functional defect.
+Production use beyond accepted scope or with untrusted TLS is not authorized.
 
 Known limitations:
 
@@ -198,9 +234,73 @@ Known limitations:
 
 Production readiness is not yet claimed.
 
+### QF-06 packaging preparation
+
+Local preparation is complete: current [README](../README.md),
+[installation guide](INSTALLATION.md), [operating instructions](OPERATIONS.md),
+[architecture](ARCHITECTURE.md), [compatibility matrix](API_MATRIX.md),
+[release notes/version plan](RELEASE_NOTES.md), evidence records and final
+acceptance checklist are aligned. Historical records remain preserved.
+
+The proposed distribution inventory is the exact committed release Git revision,
+new core image archive after offline validation, current release guides,
+checksum/provenance manifest and owner acceptance reference. Do not use a plain
+source archive without Git metadata with the frozen installer. No new installer
+or distribution framework is introduced.
+
+Docker is not available on the workstation, so actual new-image build/export,
+image ID/archive checksum and publication reference are not fabricated or marked
+complete. These are authorized new-image packaging tasks, not another migration
+qualification. Use [RELEASE_BUILD.md](RELEASE_BUILD.md) to build from the committed
+release source with the original approved base and preserve the old image.
+
+Focused local validation passed 11/11 selected tests in 0.405 seconds, exit 0,
+plus native Bash syntax. All tracked production inputs match the qualified
+baseline except six exact version substitutions; Python ASTs match when their
+three version constants are masked. Schema remains 1.0. The complete validation
+log records the corrected named-selector import setup and successful checks.
+
+### Final owner release acceptance checklist
+
+- [x] QF-01 closed and owner-accepted.
+- [x] QF-02 closed and owner-accepted; 1,186 passed/two skips/zero failures/errors.
+- [x] Existing Vision 5.4.9 -> CC 10.15.0.2 evidence and checkpoints preserved.
+- [x] Unavailable QF-03/QF-04 and outstanding QF-05 scenarios labeled deferred,
+  not passed; no additional cycles requested.
+- [x] Current release guides, exact scope, limitations and version plan prepared.
+- [ ] Accept the restricted existing-destination claim, including no live
+  clean Site/Device/LDAP creation, other-version or CC-to-CC replication claim.
+- [ ] Accept unqualified Device/LDAP/job behavior, ERT/GEO/cardinality limits and
+  other documented operational limits without treating them as passed.
+- [x] Owner authorized official application/image 1.0.0 version-only alignment,
+  schema 1.0 unchanged, with a separately built new binary and no old-image overwrite.
+- [ ] Accept the proposed version-only source commit and focused validation.
+- [ ] Review the new image's offline import/version/schema/TLS initialization
+  and native-launcher evidence; do not infer a new live migration pass.
+- [ ] Bind any published binary to actual qualified image ID/revision,
+  version/base provenance and archive SHA-256; retain exact destination image
+  traceability or exclude an untraceable binary.
+- [ ] Approve appliance deployment and production trusted-TLS prerequisites;
+  no insecure production bypass or appliance OS/vendor/network changes.
+- [ ] Approve credential/artifact custodian, restricted transfer/storage,
+  retention/disposal and uncertain-write recovery procedure.
+- [ ] Authorize exact documentation/release reference and publication, excluding
+  operational exports, credentials and protected evidence; preserve existing
+  functional checkpoints. Git write/publication actions require explicit approval.
+- [ ] Record owner acceptance date/reference and accepted support statement.
+
+Unchecked items are owner/provenance/publication decisions, not requests to
+reopen accepted functionality or repeat qualification. Release is not published
+or finally accepted by this checklist's preparation.
+
+### Deferred procedures retained for reference
+
+The earlier QF-03/QF-04/QF-05 procedures below remain available as reference.
+They are not the current work plan or required new release cycles.
+
 ### QF-03 - Clean-destination integrated qualification procedure
 
-Status: procedure prepared; live execution pending owner authorization.
+Status: deferred, not passed; no separate clean destination available.
 Dependencies: successful QF-02, an approved dedicated destination, exact image
 identity, a controlled change window and approved configuration-write scope.
 The workstation cannot reach the controllers. Execute the following Bash
@@ -411,7 +511,8 @@ no live QF-03 pass is claimed by this procedure.
 
 ### QF-04 - Cross-version and replication procedure
 
-Status: procedure prepared; remaining integrated directions are live-pending.
+Status: remaining integrated directions deferred, not passed; appliances
+unavailable. Existing successful direction remains qualified within its scope.
 Dependencies: QF-03 procedure, separate destination and per-direction owner
 approval. Reuse the same procedure and comparison criteria, not another engine
 or every historical component suite. Preserve the qualification matrix above.
@@ -432,7 +533,8 @@ approved configuration window rather than manufacturing evidence.
 
 ### QF-05 - Operational, TLS and recovery procedure
 
-Status: procedure prepared; operational tests and deployment decisions pending.
+Status: outstanding scenarios deferred, not passed; restricted release
+limitations require final owner acceptance.
 Dependencies: independently verified destination configuration, separate
 operational authorization and approved trusted CA/credential handling.
 
@@ -480,20 +582,21 @@ Failure/uncertain-write recovery:
 
 ### QF-06 - Release packaging and acceptance procedure
 
-Status: checklist prepared; final release approval/publication pending.
-Dependencies: QF-02 evidence, required QF-03/04/05 results or explicit owner
-dispositions, appliance deployment approval and documented residual risks.
+Status: local packaging preparation complete; final owner approval/publication
+pending. This procedure is governed by the restricted scope/checklist above.
+Dependencies: accepted QF-01/QF-02 and retained functional evidence, explicit
+deferral/risk acceptance, artifact provenance and publication/deployment approval.
 
 1. Assemble protected evidence indexed by cycle and exact product/build, source
    revision/image ID, input hashes, write approval, reports, independent comparison
    and operational outcomes. Distinguish offline, owner-reported and independently
    reviewed live evidence; do not mark untested behavior verified.
-2. Review each required matrix direction and remaining limitation. Record any
-   accepted unsupported scope and unresolved blockers in the current tracker.
-   A passing full offline suite does not establish production readiness.
+2. Record unavailable matrix directions and outstanding operational scenarios as
+   deferred, not passed; accept the exact restricted claim and residual risks.
+   Do not demand more lab cycles or infer broad support from the offline suite.
 3. Obtain final owner release scope/version, deployment and publication approval.
-   No v1.0.0 version bump, new image build, release tag or publication is authorized
-   merely by preparation of this checklist.
+   Version-only alignment and the separate new-image build are now authorized.
+   Final release tag/publication still require approval.
 4. After approval, bind any release packaging to its exact revision, immutable
    image ID, approved base-image provenance and artifact checksums. If application
    or packaging changes, qualify the affected behavior and resulting image.

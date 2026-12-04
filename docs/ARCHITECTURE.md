@@ -1,6 +1,75 @@
 # Master Application Architecture
 
-## CCV Core portable deployment architecture - 2026-11-28
+## Current CCV Core release architecture - 2026-12-03
+
+The authoritative functional baseline is the legacy-first `cc_vision_import`
+runtime at `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`, version 0.9.2.
+Restricted v1.0.0 preparation changes only application/report version constants
+and core deployment image defaults, plus dependent assertions/documentation.
+Release runtime/image are 1.0.0; the schema and functional architecture are unchanged.
+Earlier experimental frameworks remain preserved but are not the production
+orchestration path or new release prerequisites.
+
+```text
+Owner / appliance-local terminal
+  -> ccv-core.sh -> dedicated native Docker container
+     -> cc_vision_import.ccv (interactive menu)
+        -> independent object / credential / LDAP / Scheduler operations
+        -> integrated export / assessment / controlled execution
+           -> client + shared HTTP transport + origin-scoped TLS/session policy
+           -> approved local appliance API
+        -> protected external JSON/INI files and sanitized reports
+```
+
+| Responsibility | Existing implementation |
+|---|---|
+| Deployment | [install.sh](../install.sh), [ccv-core.sh](../ccv-core.sh), dedicated `core` stage in [Dockerfile](../Dockerfile); native Docker primary, Compose optional |
+| Controller/session/HTTP | `config.py`, `client.py`, shared `http_backend.py`, `transport.py`, `authentication.py`, `tls_policy.py`; bounded requests, private cookies, local cleanup, no automatic write retries |
+| Sites and Devices | `objects.py`; independent Physical/Organization trees, explicit destination root/parent mapping, minimal creates and bounded hierarchy readback |
+| Offline credentials | `credentials.py`, `credential_cli.py`; separate output, approved mappings, no live update of existing Device credentials |
+| LDAP | `ldap_permissions.py`; permission identity/scope and role/policy review, no silent authorization broadening |
+| Scheduler | `scheduler.py` and existing schema/reference/compatibility/policy/reconciliation helpers; destination references, individual selection and explicit uncertain-cardinality/creator decisions |
+| Integrated workflow | `migration_package.py`, `migration_manifest.py`, `migration_export.py`, `migration_assessment.py`, `migration_execution.py`, `migration_cli.py`; schema 1.0, integrity, assessment then separately authorized phases |
+
+Execution order is Physical Sites/Devices, Organization Sites/Devices, LDAP,
+then selected Scheduler tasks. Existing matching objects are skipped rather
+than intentionally overwritten. Each phase rechecks dependencies. Source IDs
+are not assumed to be destination IDs. Assessment is advisory; existing Device
+identity/placement agreement does not prove credential equality.
+
+The container runs locally on participating appliances; no external production
+utility server, database, new journal or recovery framework is introduced.
+Source/destination exchange protected files through approved transfer channels.
+Source access is not required to inspect a previously exported package offline.
+Container runtime uses non-root UID/GID 10001, read-only root, dropped capabilities
+and protected external storage. TLS verification is the default; the current
+launcher supports administrator-supplied read-only CA mounting and explicit lab
+exceptions. Implemented CA support is not a new live trusted-TLS qualification.
+No appliance certificate-store, vendor-container or network changes are required.
+
+Current evidence is limited to Vision 5.4.9 -> CC 10.15.0.2 existing-destination
+qualification and accepted offline tests. Both appliance executions were
+reported successful; exact destination image traceability must be retained for
+any distributed binary. Deployment on other versions and clean creation are
+deferred, not architecturally redesigned or claimed verified.
+
+The installer requires a clean Git checkout and validates image revision against
+that checkout's HEAD. Keep it pinned to the committed release revision and deliver later
+guides separately. A newer documentation commit must not cause an image rebuild.
+The new image must match the committed 1.0.0 release source, not the historical
+0.9.2 baseline. It requires its own offline image/launcher validation before
+distribution; accepted live migration evidence remains v0.9.2 evidence.
+Build/export provenance is defined in [RELEASE_BUILD.md](RELEASE_BUILD.md).
+
+Uncertain writes require independent read-only reconciliation and owner approval,
+not automatic rollback or retry. Local close is not remote logout proof; hard DNS
+cancellation and transactional snapshot/durable-report guarantees are not claimed.
+See [OPERATIONS.md](OPERATIONS.md) for operator disposition.
+
+## Historical CCV Core portable deployment architecture - 2026-11-28
+
+Pending implementation/qualification statements in this dated section describe
+that checkpoint only, not the current runtime above.
 
 The approved application architecture below remains unchanged.
 

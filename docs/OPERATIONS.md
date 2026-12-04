@@ -1,0 +1,143 @@
+# CCV Core operating instructions
+
+## Scope and authorization
+
+Use release runtime 1.0.0 and the [restricted compatibility statement](API_MATRIX.md).
+Its version-only functional baseline is v0.9.2; new image validation is separate
+from the retained live migration evidence.
+The retained Vision 5.4.9 -> CC 10.15.0.2 existing-destination qualification is
+complete; do not repeat it for release closure. The existing package at
+`/opt/radware/storage/scripts/ccv-runtime/core/vision-v092-qualification.json`
+and its evidence remain unchanged.
+
+Implemented commands do not certify every live domain/version. Clean
+Site/Device/LDAP creation, other pairs, actual Device/LDAP authentication and job
+execution are outside the retained live-qualified claim. Their deferral is not
+permission to use them automatically in production. New operations require an
+owner-approved target, scope and controlled window.
+
+## Starting and exiting
+
+From the pinned application directory:
+
+```bash
+./ccv-core.sh --offline   # Local inspection/preparation; no controller access.
+./ccv-core.sh            # Live menu; each operation still requires approval.
+```
+
+Live mode requires an interactive terminal. Enter credentials only at hidden
+password prompts. Never record passwords/cookies, raw payloads or package contents
+in a troubleshooting transcript. Menu **12** shows information; **13** exits.
+
+| Menu | Operation | Important boundary |
+|---|---|---|
+| 1 | Export Sites and Devices | Select Physical, Organization or both; read-only collection |
+| 2 | Import Sites and Devices | Separate destination/root approval; creation is not clean-live-qualified by the retained run |
+| 3 | Modify exported credentials | Offline new output; not live modification of existing Device credentials |
+| 4 / 5 | Export / import LDAP | Import requires destination role/policy and authorization-scope review |
+| 6 / 7 | Export / import Scheduler | Dependencies, activation, creator and eligible type/cardinality require review |
+| 8 | Export complete migration package | Choose components and actual source product/version; new filename |
+| 9 | Assess migration package | Read-only discovery; no configuration writes; advisory, not an import |
+| 10 | Import migration package | Initial scope and per-phase confirmations, then numbered Scheduler selection |
+| 11 | Manage backup files | Local package inspection, no controller access or file deletion |
+| 12 | Application information | Reports actual application version 1.0.0 |
+| 13 | Exit | Clean menu exit |
+
+## File handling and offline preparation
+
+- Keep runtime/incoming permissions from [INSTALLATION.md](INSTALLATION.md).
+- Transfer through approved SSH/WinSCP channels into protected incoming storage.
+  Do not upload directly into runtime storage or through third-party services.
+- Compare file SHA-256 before transfer, incoming copy and prepared copy.
+  File hashes differ from internal package JSON hashes; neither is a signature.
+- Use `./ccv-core.sh --prepare-file FILENAME.json` or an approved INI filename.
+  Preparation preserves the incoming original and refuses existing output.
+- Inspect the selected package using menu 11: require integrity, expected source
+  identity/product/version, schema 1.0 and intended components.
+- New packages/reports identify the producing application as 1.0.0. Historical
+  packages retain their original application version and integrity; do not edit
+  them to relabel the producer. Schema 1.0 remains readable.
+- Credential preparation writes a separate package. Verify original hash,
+  hierarchy/identities, non-access fields and unchanged LDAP/Scheduler components.
+  Production credentials require approval; synthetic credentials must never be
+  imported into actual Devices.
+- Packages/INIs may contain plaintext credentials. Apply owner-approved custody,
+  least-privilege access, retention and disposal; keep them out of Git/releases.
+
+These are instructions for authorized future operations, not requests to rehash,
+re-export or repeat accepted qualification evidence now.
+
+## Assessment and controlled execution
+
+For any separately authorized operation, retain a fresh destination baseline and
+save assessment/execution reports rather than skipping publication. Bind the
+selected package, actual destination/version and roots to the approved scope.
+Read-only assessment may authenticate, but requests zero configuration writes.
+CREATE means eligible, not guaranteed API compatibility.
+
+Integrated execution order:
+
+1. Physical Sites and Devices.
+2. Organization Sites and Devices.
+3. LDAP permissions.
+4. Selected Scheduler tasks.
+
+Review each refreshed phase and decline unknown mappings or conflicts.
+Destination IDs come from destination discovery; source IDs are not reused.
+Existing identity/placement matches are skipped, not overwritten; this does
+not establish existing Device credential equality. Credential edits do not
+update already-existing live Device access configuration.
+
+LDAP roles/network policies must agree with approved intent. Do not broaden
+permissions or silently normalize unknown values. Scheduler selection is
+individual: unqualified same-type candidates are excluded by default.
+Only explicitly reviewed candidates may receive uncertain-cardinality overrides.
+Creator reassignment requires explicit approval of the destination API account.
+Neither override proves type/version compatibility or universal task cardinality.
+ERT/GEO remain outside this release's qualified scope; a missing required Device
+remains blocked. Do not manufacture prerequisites to repeat the old migration.
+
+Enabled jobs may execute after creation. Review schedule, credentials, owner
+and external targets before approving creation; actual job execution is not
+qualified by a successful POST/readback.
+
+SUCCESS requires the operation's actual verification, not HTTP acceptance alone.
+PARTIAL is not complete migration: reconcile each approved exclusion/block.
+Use an independent authorized destination export/comparison for new operations,
+including baseline-only object preservation; counts or report status alone
+cannot establish configuration agreement.
+
+## TLS and credentials
+
+Verified TLS is the default. For an administrator-approved PEM CA bundle:
+
+```bash
+export CCV_CORE_CA_FILE="/absolute/approved/path/controller-ca.pem"
+export CCV_ALLOW_INSECURE_TLS_EXCEPTION=false
+./ccv-core.sh
+```
+
+Use the actual approved bundle outside source/runtime storage; the launcher
+mounts it read-only and validates it. Do not modify appliance certificate stores.
+A certificate/hostname failure must stop the operation, not trigger a production
+exception. Explicit session/origin lab exceptions do not prove controller identity
+or production trust. Live CA qualification is deferred, not claimed passed.
+
+## Failure and uncertain-write disposition
+
+1. Stop further configuration writes on failure, interruption, uncertain outcome
+   or missing report. Record only sanitized diagnostic codes, phase/object and
+   last confirmed result in protected evidence.
+2. Preserve immutable inputs and available reports. A missing report is not proof
+   that no write occurred; never repeat a migration solely to recover its report.
+3. Use separately authorized read-only destination inspection/export to reconcile
+   attempted objects and existing configuration. Do not blindly resubmit a POST.
+4. Assess the same intended package against current destination state; identify
+   confirmed existing objects, conflicts, missing objects and unknown outcomes.
+5. Obtain explicit owner approval for the exact next write scope, if any.
+   No automatic rollback, reset, overwrite, deletion or retry is available.
+
+Reports are not durable transactional journals. Concurrent writers, hard DNS
+cancellation, remote logout invalidation and asynchronous completion beyond the
+implemented readbacks are not guaranteed. Document unknown outcomes explicitly.
+Application-image rollback does not restore controller configuration.

@@ -2,7 +2,8 @@
 
 ## Current release roadmap - 2026-12-03
 
-CCV Core v0.9.2 is frozen at the functional checkpoint:
+CCV Core v1.0.0 is a version-only release based on the preserved v0.9.2
+functional checkpoint:
 
 `checkpoint/ccv-core-v092-functional`
 
@@ -11,12 +12,12 @@ in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 
 | Gate | Description | Status |
 |---|---|---|
-| QF-01 | Documentation consolidation | Completed |
-| QF-02 | Consolidated offline release regression | Completed: 1,186 passed, two environment skips, zero failures/errors |
-| QF-03 | Fresh clean-destination integrated migration | Next: procedure prepared; live authorization/execution pending |
-| QF-04 | Cross-version and CC-to-CC qualification | Procedure prepared; remaining live directions pending |
-| QF-05 | Operational validation and trusted TLS | Procedure prepared; operational authorization/execution pending |
-| QF-06 | Release packaging and acceptance | Checklist prepared; final owner approval pending |
+| QF-01 | Documentation consolidation | Closed and owner-accepted |
+| QF-02 | Consolidated offline release regression | Closed and owner-accepted: 1,186 passed, two environment skips, zero failures/errors |
+| QF-03 | Fresh clean-destination integrated migration | Deferred, not passed: no separate destination |
+| QF-04 | Cross-version and CC-to-CC qualification | Remaining directions deferred, not passed: appliances unavailable |
+| QF-05 | Operational validation and trusted TLS | Outstanding scenarios deferred, not passed; limits require owner acceptance |
+| QF-06 | Release packaging and acceptance | Version-only source/focused preparation complete; new image offline evidence and final approval pending |
 | v1.0.0 | Final release publication | Pending |
 
 QF-02 ran once on Python 3.13.14: 1,188 tests in 781.533 seconds, exit code 0.
@@ -24,19 +25,27 @@ Exact skip reasons and the external full-log location/hash are recorded in
 [PROGRESS.md](PROGRESS.md). Docker/Compose and POSIX terminal skips do not
 establish runtime qualification.
 
-The next owner-run procedure is [QF-03](RELEASE_READINESS.md#qf-03---clean-destination-integrated-qualification-procedure):
-verify the exact qualified image revision on each approved appliance, then
-obtain fresh source and independent destination baseline packages before
-authorizing any creation. QF-04 reuses this procedure per tested pair; QF-05
-requires separate operational scope; QF-06 requires final release acceptance.
-Prepared procedures do not close their live release gates.
+The next activity is [final owner release acceptance](RELEASE_READINESS.md#final-owner-release-acceptance-checklist),
+not a new lab cycle. Only CC 10.15.0.2 is available. Preserve the Vision 5.4.9
+package and successful existing-destination evidence; request no further Vision
+export or repeated migration. Clean creation, other versions and operational
+checks do not become passed through deferral.
 
-Development remains frozen unless qualification identifies
-a confirmed defect or a release-blocking requirement.
+Current [installation](INSTALLATION.md), [operations](OPERATIONS.md) and
+[release notes/version plan](RELEASE_NOTES.md) are prepared for the restricted
+release. Application/report/image are aligned to 1.0.0; schema remains 1.0.
+The owner authorized version-only alignment, focused checks and a separate
+release-image build/export. Preserve the old image and all prior evidence.
+Source commit/transfer, new-image provenance and exact build commands are in
+[RELEASE_BUILD.md](RELEASE_BUILD.md). Final tagging/publication remain unauthorized.
 
-Use fresh qualification artifacts and dedicated lab
-destinations. Do not repair historical test artifacts
-or reset an existing destination merely to repeat tests.
+Functional development remains frozen. Metadata-only release preparation does
+not authorize features, API changes, full regression or live migration repeats.
+
+Preserve existing artifacts and configurations. The earlier prepared QF-03/04/05
+procedures are reference only, not prerequisites to another mandatory cycle.
+Any later separately authorized qualification would need fresh artifacts; do not
+repair historical evidence or reset an appliance.
 
 Historical experimental milestones below remain part
 of the engineering record. They do not supersede the

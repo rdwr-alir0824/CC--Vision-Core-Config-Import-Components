@@ -161,6 +161,7 @@ class MigrationExecutionTests(unittest.TestCase):
             report = self.execute()
 
             self.assertEqual(report["status"], "PARTIAL")
+            self.assertEqual(report["application_version"], "1.0.0")
             self.assertEqual(report["counts"]["SUCCESS"], 2)
             self.assertEqual(report["counts"]["BLOCKED"], 1)
             self.assertEqual(tasks.call_args.kwargs["indices"], [0])

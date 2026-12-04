@@ -1,5 +1,72 @@
 # Architecture Decision Register
 
+## LF-008 - official v1.0.0 version alignment, 2026-12-03
+
+Status: owner-authorized preparation; final release approval/tagging/publication
+pending. Supersedes LF-007's proposed release-envelope labeling and image freeze
+only for the narrowly authorized version alignment.
+
+Application/menu/new-package/assessment/execution version is 1.0.0.
+Installer, native launcher and core Compose default use `ccv-core:1.0.0`.
+Migration and Scheduler package schema remain 1.0. Historical packages,
+experimental versions, functional v0.9.2 checkpoint and old image are unchanged.
+
+Only version literals and directly dependent metadata assertions may change;
+no API, auth, TLS, migration, cleanup, selection or recovery logic changes.
+The release image is newly built from its committed release source and approved
+original base, separately identified and offline-validated. Do not retag or
+overwrite the previously qualified 0.9.2 image, or imply a new live migration pass.
+
+Focused version/package/launcher checks are authorized. No 1,188-test repeat,
+live migration repeat, new feature or reset. Prepare source commit/transfer,
+distribution checksums and exact appliance build/export instructions, then stop
+before release tagging, GitHub publication or pushing the final release.
+
+Restricted scope/deferred scenarios remain as LF-007 and the compatibility matrix.
+See [RELEASE_BUILD.md](RELEASE_BUILD.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+## LF-007 - evidence-limited release closure, 2026-12-03
+
+Historical preparation decision: the envelope proposal/version freeze below was
+superseded by LF-008. Its restricted-scope and deferral decisions remain in force.
+
+Status: owner-authorized release-preparation direction; final release acceptance
+and v1.0.0 version-label policy pending.
+
+Release the existing functional application rather than require unavailable
+appliances or introduce more development phases. QF-01/QF-02 are closed and
+accepted. Preserve runtime 0.9.2, qualified revision
+`b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`, package schema 1.0, checkpoints,
+existing Vision 5.4.9 package and successful CC 10.15.0.2 qualification evidence.
+
+Only CC 10.15.0.2 is available. Record clean-destination QF-03, unavailable QF-04
+directions and outstanding QF-05 scenarios as deferred, not passed. Do not
+request Vision exports, repeat successful migrations/regressions, rebuild
+qualified images, reset configuration or reopen accepted functionality without
+evidence of a defect. No application changes or new features are authorized.
+
+Consequences:
+
+- QF-06 packaging preparation and owner acceptance are the next activity.
+- Live support is limited to the exact retained existing-destination evidence,
+  not every implemented creation path, version family or operational outcome.
+- Deferred tests are documented exclusions requiring owner risk acceptance,
+  not automatic release blockers demanding another qualification cycle.
+- Production use still requires authorized deployment, trusted TLS, protected
+  artifacts and per-operation approval; deferral is not a security bypass.
+- Preserve immutable runtime/image provenance and distribute current guides
+  separately from the pinned source checkout.
+- The frozen installer remains Git-dependent; a new Git-free installer is out
+  of scope. Image archive/provenance publication is distinct from image rebuilding.
+- A proposed v1.0.0 release envelope retaining runtime 0.9.2 requires explicit
+  owner acceptance. Runtime/package/image labels must not falsely claim 1.0.0.
+  Actual runtime alignment would require separate authorization and a newly
+  built image; it is not permitted under the current freeze.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the version plan and
+[RELEASE_READINESS.md](RELEASE_READINESS.md#final-owner-release-acceptance-checklist)
+for the final sign-off.
+
 ## LF-006 - portable CCV Core deployment, 2026-11-28
 
 Status: owner-approved deployment direction.

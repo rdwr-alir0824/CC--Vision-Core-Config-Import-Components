@@ -1,6 +1,50 @@
-# CC-Vision Master
+# CCV Core
 
-## CCV Core - First Deployment Quick Start
+## Current release preparation - restricted v1.0.0 scope
+
+The application/report version and official image default are **1.0.0** /
+`ccv-core:1.0.0`. Functional behavior remains that of qualified v0.9.2 revision
+`b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`; package schema remains **1.0**.
+Only release-version metadata and directly dependent assertions changed.
+The new release image must be built and offline-validated separately; it is not
+the previously qualified `ccv-core:0.9.2` binary. Preserve that image and all
+existing evidence. Final release approval/tagging/publication remain pending.
+
+The live-qualified scenario is **Vision 5.4.9 -> Cyber Controller 10.15.0.2
+against an existing destination**: source package export, read-only assessment,
+preservation of existing configuration and 19 authorized Scheduler creations
+with independent comparison. Clean Site/Device/LDAP creation, other version
+pairs, Device authentication, LDAP user access and actual job execution are
+not established by that result. Implemented features are not a blanket
+live-support declaration.
+
+QF-01 and QF-02 are closed and owner-accepted. The full offline run passed
+1,186 of 1,188 tests, with two environment skips and zero failures/errors.
+Unavailable QF-03/QF-04 and outstanding QF-05 scenarios are **deferred, not
+passed**. Only CC 10.15.0.2 is currently available; a separate CC-to-CC
+replication destination is not available.
+
+Current release documents:
+
+- [Installation and image reuse](docs/INSTALLATION.md).
+- [Operating instructions, menu and recovery](docs/OPERATIONS.md).
+- [Release notes and v1.0.0 version alignment plan](docs/RELEASE_NOTES.md).
+- [Exact source transfer, image build/export and checksum procedure](docs/RELEASE_BUILD.md).
+- [Exact compatibility and evidence levels](docs/API_MATRIX.md).
+- [Current architecture](docs/ARCHITECTURE.md).
+- [Owner release acceptance checklist](docs/RELEASE_READINESS.md#final-owner-release-acceptance-checklist).
+
+Use the release image with its matching committed source revision, not a moving
+development branch or the old baseline checkout. Menu **12** displays application
+version 1.0.0; **13** exits.
+Do not repeat the preserved successful migration or modify its qualification
+package/evidence. New live operations always require their own authorization.
+
+## Historical CCV Core - First Deployment Quick Start
+
+This earlier quick start is retained as history. Use the current installation
+and operating guides above; old exit choices, moving-branch updates and
+appliance-build instructions are not the restricted release procedure.
 
 CCV Core runs directly in a dedicated Docker container on
 APSolute Vision and Cyber Controller appliances.

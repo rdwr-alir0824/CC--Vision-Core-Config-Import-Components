@@ -98,6 +98,9 @@ class MigrationExportTests(unittest.TestCase):
 
         package = load_package(self.output)
 
+        self.assertEqual(package["application_version"], "1.0.0")
+        self.assertEqual(package["schema_version"], "1.0")
+
         self.assertEqual(
             package["components"]["organization"]["data"],
             self.objects,

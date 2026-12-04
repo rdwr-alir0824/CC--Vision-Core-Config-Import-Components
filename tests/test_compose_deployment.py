@@ -31,7 +31,7 @@ class ComposeDeploymentTests(OfflineTestCase):
         self.assertEqual(service["profiles"], ["core"])
         self.assertEqual(
             service["image"],
-            "${CCV_CORE_IMAGE:-ccv-core:0.9.2}",
+            "${CCV_CORE_IMAGE:-ccv-core:1.0.0}",
         )
         self.assertEqual(
             service["build"],

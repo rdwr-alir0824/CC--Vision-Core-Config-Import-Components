@@ -2,7 +2,10 @@
 
 ## Current engineering checkpoint - 2026-12-03
 
-**CCV Core v0.9.2 - FUNCTIONALLY QUALIFIED**
+**CCV Core v1.0.0 - VERSION-ONLY RELEASE PREPARATION**
+
+The retained v0.9.2 functional baseline/evidence below remains unchanged.
+The new release binary is separate and not yet built/live-qualified.
 
 - Revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Checkpoint: checkpoint/ccv-core-v092-functional
@@ -33,13 +36,100 @@ FIX-003 failure-path and FIX-004 TLS diagnostics were
 offline-qualified. Live successful result reporting
 was demonstrated.
 
-Completed: QF-01 documentation consolidation.
+Closed and owner-accepted: QF-01 documentation consolidation.
 
-Completed: QF-02 consolidated offline release regression.
+Closed and owner-accepted: QF-02 consolidated offline release regression.
 
-Next activity: QF-03 clean-destination integrated qualification.
-QF-03 through QF-06 procedures are prepared; live execution and final
-release acceptance remain pending.
+Current activity: QF-06 restricted release packaging preparation.
+Local version-only source/focused preparation complete; appliance image
+build/export evidence and final owner acceptance/publication pending.
+Unavailable QF-03/QF-04 and outstanding QF-05 scenarios are deferred, not passed.
+
+### QF-06 - Official application/image 1.0.0 alignment
+
+- Objective/priority: P0; prepare a consistent 1.0.0 runtime/image, not an envelope
+  containing an application reporting 0.9.2.
+- Approval/dependencies: owner authorized version-only alignment, focused
+  version/package/launcher validation, source commit/distribution preparation and
+  separate new-image build/export; accepted QF-01/QF-02 remain closed.
+- Source changes: only APPLICATION_VERSION in migration_export.py,
+  migration_assessment.py and migration_execution.py; installer VERSION and
+  native launcher/core Compose image defaults. All now 1.0.0.
+- Schema/behavior: migration and Scheduler schema remain 1.0. Production inputs
+  match b63f07adc39ba6b70fab1eb7eb3792233ef15a4f except six exact version
+  substitutions; Python ASTs match after masking three producer-version constants.
+  No API/auth/TLS/migration/cleanup/selection/recovery logic changes.
+- Focused validation: 11/11 selected tests passed in 0.405 seconds, exit 0;
+  Bash syntax for install.sh/ccv-core.sh passed. Covers information menu, old
+  package inspection, new export/report/credential producer versions, schema,
+  core Compose/Dockerfile and actual menu exit.
+- Runner setup: first named-selector invocation from repository root had 11
+  module-lookup errors and executed no application tests. Corrected by invoking
+  those selectors from tests with src on PYTHONPATH. No application defect.
+- Complete log:
+  `C:\Users\AliR0824\.copilot\session-state\7be8e089-e99e-4c32-ae0a-4edb6c119247\files\v100-focused-validation-20261203.log`.
+- Distribution: local release source commit, verified Git bundle/source snapshot,
+  exact revision file and source SHA-256 manifest prepared outside Git; actual
+  revision/checksums belong to those artifacts, not a self-referential commit.
+- Appliance procedure: RELEASE_BUILD.md builds cc v1.0.0 from that exact source
+  and original approved base, checks image provenance/offline imports/versions/
+  schema/TLS and native help, exports archive and records SHA-256. Keeps old
+  ccv-core:0.9.2 unchanged; no controller API requests or resets.
+- Files affected: three source constants, install.sh, ccv-core.sh, compose.yaml;
+  six directly dependent test files; current release/project documentation and
+  new RELEASE_BUILD.md. Historical RecoveryLedger blank line/README EOF edit
+  remain excluded from the release commit.
+- Status/limits: local preparation verified; Docker unavailable here, so new
+  image build, image ID/archive checksum and appliance runtime checks remain
+  pending actual owner-run evidence. Full regression/live migration not repeated.
+- Next action: owner executes the exact build/export block and reviews source/
+  image evidence. Stop before source push, release tagging or GitHub publication.
+
+### QF-06 - Restricted release closure preparation
+
+Historical preparation record: its envelope proposal and strict image freeze
+were superseded only by the authorized version-only alignment above.
+
+- Objective/priority: P0; prepare release of the frozen functional application
+  using accepted evidence, without indefinite qualification/development cycles.
+- Dependencies/approval: owner closed/accepted QF-01 and QF-02 and authorized
+  documentation, evidence-limited scope, deferral and packaging preparation.
+  Only CC 10.15.0.2 is available; Vision, older CC and a separate destination
+  are unavailable. No code/version changes, tests, rebuilds or live cycles.
+- Implementation: current README, installation/operating guides, architecture,
+  compatibility matrix, release notes, version plan and acceptance checklist
+  prepared. Existing functional evidence and historical records preserved.
+- Exact supported claim: Vision 5.4.9 -> CC 10.15.0.2 existing-destination export,
+  assessment, configuration preservation and 19 verified Scheduler creations.
+  Offline-qualified implemented features are separately identified.
+- QF-03: clean Site/Device/LDAP creation deferred, not passed.
+- QF-04: unavailable integrated version directions, Vision 5.4.6 and separate
+  CC-to-CC replication deferred, not passed. No additional export requested.
+- QF-05: outstanding Device/LDAP/job operational, ERT/GEO/cardinality and live
+  trusted-TLS scenarios deferred, not passed; release notes retain exclusions.
+- Evidence preserved: original functional checkpoint/revision, accepted QF-02
+  log/results and the Vision 5.4.9 package on CC at
+  `/opt/radware/storage/scripts/ccv-runtime/core/vision-v092-qualification.json`.
+  Existing successful migration is not repeated and its artifacts are unchanged.
+- Verification: documentation review against retained evidence and frozen
+  installer/launcher/version definitions only. No new qualification result.
+  Git whitespace validation is documentation validation, not another regression.
+- Files affected: README.md; docs/PROJECT.md, ARCHITECTURE.md, API_MATRIX.md,
+  DECISIONS.md, ROADMAP.md, PROGRESS.md, RELEASE_READINESS.md;
+  new docs/INSTALLATION.md, OPERATIONS.md and RELEASE_NOTES.md.
+- Version plan: propose v1.0.0 release envelope with unchanged runtime/image 0.9.2
+  and schema 1.0, explicitly labeled; owner decision required. Do not relabel
+  runtime metadata or move the functional checkpoint.
+- Genuine closure items: final owner scope/risk/version/deployment/retention
+  acceptance and exact artifact provenance before binary publication. Missing
+  destination image revision is a traceability item, not evidence of a defect.
+  No confirmed application release-blocking defect identified in accepted tests
+  or retained successful live evidence.
+- Status: QF-06 local preparation complete; release NOT published or finally
+  accepted. No staging/commit/push performed for this preparation without a new
+  explicit Git authorization; unrelated README/RecoveryLedger edits preserved.
+- Next action: owner reviews the final checklist in RELEASE_READINESS.md.
+  No additional appliance/export/migration/test request is part of that decision.
 
 ### QF-02 - Consolidated offline release regression
 
@@ -85,10 +175,14 @@ release acceptance remain pending.
 - Known blockers: no offline regression defect. Environment skips do not qualify
   Docker/Compose or POSIX terminal behavior. No new live API requests, appliance
   operations or image rebuilds performed.
-- Next action: owner selects and authorizes the dedicated QF-03 destination,
+- Next action at QF-02 closure (superseded by the restricted release decision):
+  owner selects and authorizes the dedicated QF-03 destination,
   exact versions/images, read-only baselines and subsequent configuration scope.
 
-### QF-03 through QF-06 - Remaining release preparation
+### Historical QF-03 through QF-06 procedure preparation
+
+The following preparation record predates the restricted release decision above.
+Its proposed lab next actions are not the current work plan.
 
 - Objective/priority: P0; prepare executable generic qualification and final
   acceptance procedures without changing the frozen application.
