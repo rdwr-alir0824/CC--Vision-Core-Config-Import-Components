@@ -6,7 +6,7 @@
 
 - Application: CCV Core
 - Release application/image version: 1.0.0
-- Status: VERSION-ONLY RELEASE PREPARATION; retained v0.9.2 functional evidence
+- Status: VERSION/PRESENTATION-ONLY RELEASE PREPARATION; owner CLI appearance review pending
 - Branch: develop/ccv-core
 - Qualified functional baseline: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Release source revision: recorded in distributed ccv-core-1.0.0-revision.txt
@@ -27,6 +27,10 @@ Vision exports, successful-migration repeats, full regressions, configuration re
 or new features are part of this closure. The owner authorized version-only
 alignment to 1.0.0 and a separate new release-image build/offline validation.
 Do not overwrite/retag the qualified 0.9.2 image or imply the new binary was live-tested.
+The owner additionally authorized a bounded interactive presentation refinement.
+Pre-UI reference `4229c44557aa51f5694d8d92d4e69f7088678faf` is preserved.
+Do not build, push, tag or publish the new image/source before actual appearance
+approval. Deferred scenarios and all prior accepted evidence remain unchanged.
 
 ### Architecture and deployment
 
@@ -254,11 +258,22 @@ complete. These are authorized new-image packaging tasks, not another migration
 qualification. Use [RELEASE_BUILD.md](RELEASE_BUILD.md) to build from the committed
 release source with the original approved base and preserve the old image.
 
-Focused local validation passed 11/11 selected tests in 0.405 seconds, exit 0,
+Pre-UI version-only validation passed 11/11 selected tests in 0.405 seconds, exit 0,
 plus native Bash syntax. All tracked production inputs match the qualified
 baseline except six exact version substitutions; Python ASTs match when their
 three version constants are masked. Schema remains 1.0. The complete validation
 log records the corrected named-selector import setup and successful checks.
+
+Final presentation-only validation passed **135/135** focused tests in 18.242
+seconds, exit 0, with no failures/errors/skips. All four existing CLI source diffs
+and the new ASCII helper were inspected for presentation-only scope; qualified
+engine inputs retain only the six earlier version substitutions. Navigation,
+hidden-password, confirmation/TLS/path and report-publication guards plus
+credential transformations have unchanged ASTs. Report data/JSON are unchanged.
+Core COPY-only isolated imports/help and launcher/installer syntax passed.
+No full regression, live migration, controller reset, image build or publication
+was performed. Actual previews/log and remaining terminal/image limitations are
+recorded in [PROGRESS.md](PROGRESS.md).
 
 ### Final owner release acceptance checklist
 
@@ -274,7 +289,10 @@ log records the corrected named-selector import setup and successful checks.
   other documented operational limits without treating them as passed.
 - [x] Owner authorized official application/image 1.0.0 version-only alignment,
   schema 1.0 unchanged, with a separately built new binary and no old-image overwrite.
-- [ ] Accept the proposed version-only source commit and focused validation.
+- [ ] Review the actual grouped menu, role prompts, backup selector and
+  assessment/execution tables; approve the presentation-only proposed source
+  revision/checksums before image build, push, tag or publication.
+- [ ] Accept the version/presentation-only source commit and focused validation.
 - [ ] Review the new image's offline import/version/schema/TLS initialization
   and native-launcher evidence; do not infer a new live migration pass.
 - [ ] Bind any published binary to actual qualified image ID/revision,

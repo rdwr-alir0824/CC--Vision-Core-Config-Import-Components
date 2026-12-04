@@ -4,11 +4,14 @@
 
 Release the existing functional CCV Core application within an explicitly
 accepted evidence-limited scope, not an indefinite qualification program.
-The release runtime/image version is 1.0.0, derived through version-only changes
+The release runtime/image version is 1.0.0, derived through version metadata
+alignment and an owner-authorized presentation-only refinement
 from qualified revision `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`; package schema
 remains 1.0. QF-01 and QF-02 are closed and owner-accepted. The owner authorized
 version-only code/default/assertion alignment, focused packaging validation and
-a separate new release-image build. Functional changes, additional features,
+a separate new release-image build, now gated on owner review of the actual CLI.
+The pre-UI source reference is `4229c44557aa51f5694d8d92d4e69f7088678faf`.
+Functional changes, additional features,
 full regression repeats, live migration repeats and lab resets remain prohibited.
 
 Only Cyber Controller 10.15.0.2 is currently available. Preserve the existing

@@ -138,6 +138,7 @@ class ComposeDeploymentTests(OfflineTestCase):
             "migration_assessment.py",
             "migration_execution.py",
             "migration_cli.py",
+            "presentation.py",
         })
 
         self.assertEqual(included, required)

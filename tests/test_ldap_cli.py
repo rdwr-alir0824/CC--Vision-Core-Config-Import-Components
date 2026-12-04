@@ -100,7 +100,7 @@ class LdapCliTests(unittest.TestCase):
         ])
 
         self.client.post.assert_called_once()
-        self.assertIn("SUCCESS: 1", output)
+        self.assertRegex(output, r"(?m)^  SUCCESS\s+1$")
 
     def test_declined_creation(self):
         save_json(self.path, [self.record])
@@ -114,7 +114,7 @@ class LdapCliTests(unittest.TestCase):
         ])
 
         self.client.post.assert_not_called()
-        self.assertIn("CANCELLED: 1", output)
+        self.assertRegex(output, r"(?m)^  CANCELLED\s+1$")
 
     def test_offline_blocks_ldap_dispatch(self):
         self.run_menu(["4", "5"], live=False)

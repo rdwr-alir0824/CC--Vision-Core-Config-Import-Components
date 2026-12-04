@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .files import save_json, JsonFileError
+from .presentation import product_name, section, table
 from .migration_manifest import PackageError, valid_text
 
 from .migration_package import (
@@ -148,6 +149,7 @@ def publish_report(path, report):
 
 
 def save_report(output, path, report):
+    section(output, "REPORT LOCATION")
     if path is None:
         output("Report file not requested.")
         return
@@ -175,31 +177,34 @@ def save_report(output, path, report):
 def show_package(output, package):
     summary = package_summary(package)
 
-    output("\n===== MIGRATION PACKAGE =====")
+    section(output, "SELECTED SOURCE BACKUP PACKAGE", "Offline package inspection; no source Device connection.")
     output(f"Package ID: {summary['package_id']!r}")
-    output(f"Source product: {summary['source_product']!r}")
-    output(f"Source version: {summary['source_version']!r}")
+    output(f"Source product: {product_name(summary['source_product'])}")
+    output(f"Source software version: {summary['source_version']!r}")
     output(f"Created: {summary['created_at']!r}")
     output(f"Application version: {summary['application_version']!r}")
     output(f"Schema version: {summary['schema_version']!r}")
     output(f"SHA-256: {package['sha256']}")
     output("Package integrity: VERIFIED")
 
+    section(output, "SOURCE INVENTORY")
+    inventory = []
     for component, envelope in package["components"].items():
         data = envelope["data"]
 
         if component in ("physical", "organization"):
-            output(
-                f"{component}: "
-                f"Sites={len(data['sites'])}, "
-                f"Devices={len(data['devices'])}"
-            )
+            inventory.extend((
+                (component, "Sites", len(data["sites"])),
+                (component, "Devices", len(data["devices"])),
+            ))
 
         elif component == "ldap":
-            output(f"ldap: Permissions={len(data)}")
+            inventory.append((component, "Permissions", len(data)))
 
         elif component == "scheduler":
-            output(f"scheduler: Tasks={len(data['tasks'])}")
+            inventory.append((component, "Tasks", len(data["tasks"])))
+
+    table(output, ("Component", "Object", "Count"), inventory)
 
     output(
         "Integrity verification is not a digital signature "
@@ -208,52 +213,68 @@ def show_package(output, package):
 
 
 def show_rows(output, rows):
-    for row in rows:
-        output(
-            f"[{row['status']}] "
-            f"{row['component']}/{row['object_type']} "
-            f"{row['name']!r}: {row['reason']!r}"
+    table(output, ("Status", "Component / Object", "Name", "Diagnostic"), (
+        (
+            f"[{row['status']}]",
+            f"{row['component']}/{row['object_type']}",
+            repr(row["name"]),
+            repr(row["reason"]),
         )
+        for row in rows
+    ))
 
 
 def show_report(output, report, heading):
-    output(f"\n===== {heading} =====")
+    section(output, heading)
     output(
         f"Destination product: "
-        f"{report.get('destination_product')!r}"
+        f"{product_name(report.get('destination_product'))}"
     )
     output(
-        f"Destination: "
+        f"Destination Device: "
         f"{report.get('destination_origin')!r}"
     )
     output(
-        f"Destination version: "
+        f"Destination software version: "
         f"{report.get('destination_version')!r}"
     )
     output(f"Package SHA-256: {report['package_sha256']}")
 
-    for tree, root in report.get(
-        "destination_roots", {}
-    ).items():
-        output(
-            f"Destination {tree} root: "
-            f"{root['name']!r}; ID={root['id']!r}"
-        )
+    roots = report.get("destination_roots", {})
+    if roots:
+        section(output, "DESTINATION INVENTORY", "Discovered roots only; this report does not contain a full destination inventory.")
+        table(output, ("Tree", "Root", "ID"), (
+            (tree, repr(root["name"]), repr(root["id"]))
+            for tree, root in roots.items()
+        ))
 
-    for phase in report.get("phases", []):
-        output(
-            f"Phase {phase['component']}: "
-            f"{phase['status']}"
-        )
+    if report.get("phases"):
+        section(output, "PHASE RESULTS")
+        table(output, ("Component", "Status"), (
+            (phase["component"], phase["status"])
+            for phase in report["phases"]
+        ))
 
-    show_rows(output, report.get("results", []))
+    section(output, "COMPATIBILITY ASSESSMENT" if report.get("assessment_only") else "EXECUTION RESULTS")
+    groups = (
+        ("ELIGIBLE CREATION CANDIDATES", ("CREATE",)),
+        ("EXISTING / SKIPPED OBJECTS", ("SKIPPED",)),
+        ("EXCLUDED CANDIDATES", ("EXCLUDED", "UNSUPPORTED")),
+        ("BLOCKED CANDIDATES", ("BLOCKED", "UNRESOLVED", "CONFLICT", "TYPE_CONFLICT", "REJECTED")),
+    )
+    grouped_statuses = {status for _, statuses in groups for status in statuses}
+    for title, statuses in groups:
+        rows = [row for row in report.get("results", []) if row["status"] in statuses]
+        if rows:
+            section(output, title)
+            show_rows(output, rows)
+    remaining = [row for row in report.get("results", []) if row["status"] not in grouped_statuses]
+    if remaining:
+        section(output, "OTHER ASSESSMENT RESULTS" if report.get("assessment_only") else "EXECUTION OUTCOMES")
+        show_rows(output, remaining)
 
-    output("\nSummary:")
-
-    for status, count in sorted(
-        report.get("counts", {}).items()
-    ):
-        output(f"{status}: {count}")
+    section(output, "STATUS TOTALS")
+    table(output, ("Status", "Count"), sorted(report.get("counts", {}).items()))
 
     if report.get("assessment_only"):
         output("Configuration writes requested: 0")
@@ -312,12 +333,12 @@ def export_menu(
         filename or "migration_package.json",
     )
 
-    output("\n===== REVIEW MIGRATION EXPORT =====")
+    section(output, "REVIEW MIGRATION EXPORT")
 
     review_fn(output, config)
 
     output("Components: " + ", ".join(selected))
-    output(f"Source version: {version!r}")
+    output(f"Source software version: {version!r}")
     output(f"Output package: {path}")
     output("Existing files will not be overwritten.")
     output(
@@ -351,7 +372,7 @@ def destination_config(
     reader, password_reader, output, config_fn
 ):
     product = reader(
-        "Destination product: 1 Vision, 2 Cyber Controller: "
+        "Destination product: 1 APSolute Vision, 2 Cyber Controller: "
     ).strip()
 
     if product not in ("1", "2"):
@@ -417,12 +438,12 @@ def migration_menu(
         "execution" if execute else "assessment",
     )
 
-    output("\n===== REVIEW MIGRATION PARAMETERS =====")
+    section(output, "REVIEW MIGRATION PARAMETERS")
 
     review_fn(output, config)
 
-    output(f"Input package: {path}")
-    output(f"Destination version: {version!r}")
+    output(f"Selected source backup package: {path}")
+    output(f"Destination software version: {version!r}")
     output(
         "Mode: Integrated import"
         if execute else "Mode: Read-only assessment"
@@ -495,6 +516,12 @@ def migration_menu(
             "Dependencies will be reassessed before each phase. "
             "Conflicting trees may stop the migration."
         )
+        output(f"Destination Device to modify: {config.origin}")
+        output(
+            "Eligible CREATE candidates in this assessment: "
+            + str(sum(row["status"] == "CREATE" for row in report.get("results", [])))
+        )
+        output("Enter declines authorization; :cancel or :back also declines.")
 
         try:
             return confirm_fn(
@@ -506,7 +533,7 @@ def migration_menu(
             return False
 
     def choose_scheduler(candidates):
-        output("\n===== SELECT SCHEDULER CANDIDATES =====")
+        section(output, "SELECT SCHEDULER CANDIDATES")
 
         default = []
         uncertain = set()
@@ -520,7 +547,7 @@ def migration_menu(
                 label = "Eligible"
 
             output(
-                f"{index}. {row['name']!r} [{label}]"
+                f"  {index:02d}. {row['name']!r} [{label}]"
             )
 
         output(
@@ -603,7 +630,11 @@ def migration_menu(
     def confirm_phase(preview):
         component = preview["component"]
 
-        output(f"\n===== REVIEW {component.upper()} PHASE =====")
+        section(output, f"REVIEW {component.upper()} PHASE")
+        output(f"Destination Device to modify: {config.origin}")
+        output(f"Component: {component}")
+        output(f"Selected creation candidates: {len(preview['approved_candidates'])}")
+        output("Enter declines authorization; :cancel or :back also declines.")
 
         root = preview.get("destination_root")
 
@@ -688,7 +719,7 @@ def migration_menu(
 
 
 def inspect_menu(reader, output, choose_file):
-    output("\n===== LOCAL BACKUP INSPECTION =====")
+    section(output, "LOCAL BACKUP INSPECTION")
     output("Inspection only. No controller access or file deletion.")
 
     path = choose_file(reader, output)
@@ -702,10 +733,10 @@ def inspect_menu(reader, output, choose_file):
 
 
 def application_info(output):
-    output("\n===== CCV CORE APPLICATION INFORMATION =====")
+    section(output, "APPLICATION DETAILS")
     output(f"Application version: {APPLICATION_VERSION}")
     output("Migration package schema: 1.0")
-    output("Supported product families: Vision and Cyber Controller")
+    output("Supported product families: APSolute Vision and Cyber Controller")
     output("Components: " + ", ".join(COMPONENTS))
     output("Individual and integrated migration workflows.")
     output("Offline Device credential modification for both file formats.")

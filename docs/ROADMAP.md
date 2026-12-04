@@ -2,8 +2,9 @@
 
 ## Current release roadmap - 2026-12-03
 
-CCV Core v1.0.0 is a version-only release based on the preserved v0.9.2
-functional checkpoint:
+CCV Core v1.0.0 retains the migration functionality of the preserved v0.9.2
+baseline, with version metadata alignment and approved CLI presentation refinement.
+The functional checkpoint remains:
 
 `checkpoint/ccv-core-v092-functional`
 
@@ -17,7 +18,7 @@ in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 | QF-03 | Fresh clean-destination integrated migration | Deferred, not passed: no separate destination |
 | QF-04 | Cross-version and CC-to-CC qualification | Remaining directions deferred, not passed: appliances unavailable |
 | QF-05 | Operational validation and trusted TLS | Outstanding scenarios deferred, not passed; limits require owner acceptance |
-| QF-06 | Release packaging and acceptance | Version-only source/focused preparation complete; new image offline evidence and final approval pending |
+| QF-06 | Release packaging and acceptance | Version/presentation source and focused preparation complete; owner CLI appearance review before new image build; final approval pending |
 | v1.0.0 | Final release publication | Pending |
 
 QF-02 ran once on Python 3.13.14: 1,188 tests in 781.533 seconds, exit code 0.
@@ -25,7 +26,8 @@ Exact skip reasons and the external full-log location/hash are recorded in
 [PROGRESS.md](PROGRESS.md). Docker/Compose and POSIX terminal skips do not
 establish runtime qualification.
 
-The next activity is [final owner release acceptance](RELEASE_READINESS.md#final-owner-release-acceptance-checklist),
+The next activity is owner CLI appearance review, then
+[final owner release acceptance](RELEASE_READINESS.md#final-owner-release-acceptance-checklist),
 not a new lab cycle. Only CC 10.15.0.2 is available. Preserve the Vision 5.4.9
 package and successful existing-destination evidence; request no further Vision
 export or repeated migration. Clean creation, other versions and operational
@@ -39,7 +41,7 @@ release-image build/export. Preserve the old image and all prior evidence.
 Source commit/transfer, new-image provenance and exact build commands are in
 [RELEASE_BUILD.md](RELEASE_BUILD.md). Final tagging/publication remain unauthorized.
 
-Functional development remains frozen. Metadata-only release preparation does
+Functional development remains frozen. Metadata/presentation-only preparation does
 not authorize features, API changes, full regression or live migration repeats.
 
 Preserve existing artifacts and configurations. The earlier prepared QF-03/04/05

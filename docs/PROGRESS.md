@@ -2,7 +2,7 @@
 
 ## Current engineering checkpoint - 2026-12-03
 
-**CCV Core v1.0.0 - VERSION-ONLY RELEASE PREPARATION**
+**CCV Core v1.0.0 - PRESENTATION-ONLY REFINEMENT; OWNER APPEARANCE REVIEW NEXT**
 
 The retained v0.9.2 functional baseline/evidence below remains unchanged.
 The new release binary is separate and not yet built/live-qualified.
@@ -41,9 +41,71 @@ Closed and owner-accepted: QF-01 documentation consolidation.
 Closed and owner-accepted: QF-02 consolidated offline release regression.
 
 Current activity: QF-06 restricted release packaging preparation.
-Local version-only source/focused preparation complete; appliance image
+Local version/presentation source/focused preparation complete; appliance image
 build/export evidence and final owner acceptance/publication pending.
 Unavailable QF-03/QF-04 and outstanding QF-05 scenarios are deferred, not passed.
+
+### QF-06-UI - Final bounded interactive CLI refinement
+
+- Objective/priority: P0; improve CLI professionalism/readability only, before
+  release-image build. No new qualification cycle or migration feature.
+- Dependencies/approval: owner authorized interactive presentation/helpers,
+  affected UI tests, related documentation, local source revision and regenerated
+  distribution. Preserve pre-UI revision
+  `4229c44557aa51f5694d8d92d4e69f7088678faf` and its distribution. QF-01/QF-02
+  remain closed; no image build, push, tag or publication until appearance review.
+- Implementation: grouped versioned CCV CORE menu, role-specific connection
+  prompts, offline descriptions, ASCII sections/file lists/status tables and
+  destination/component/candidate context at existing confirmations. Display
+  labels are 01-13; accepted inputs remain 1-13 without leading zeros.
+  File metadata/size reads were not added, preserving selector I/O/validation.
+- Production scope: only ccv.py, migration_cli.py, scheduler_cli.py and
+  credential_cli.py plus new standard-library presentation.py. Dockerfile
+  adds one core COPY entry for that helper; security/default stage unchanged.
+  All production source diffs inspected; engine/API/auth/TLS/timeout/retry/
+  matching/cardinality/transformation/schema/integrity/order/recovery unchanged.
+- Verification: 135/135 focused tests passed, 0 failures, 0 errors, 0 skips;
+  runner 18.242 seconds, process 19.994 seconds, exit 0, Python 3.13.14.
+  Selected legacy/migration/Scheduler/LDAP/credential CLI suites and two core
+  Dockerfile/Compose assertions only; full regression/live tests not repeated.
+- First focused attempt: 135 tests in 13.707 seconds, one obsolete confirmation
+  wording assertion failed. Updated its prompt-sensitive pre-write test hook and
+  assertion together; retained the connection-count timing and cleanup checks.
+  No migration defect or authorization change was needed.
+- Additional checks: all non-UI production inputs equal pre-UI source; qualified
+  baseline differs only by the six earlier exact version substitutions.
+  Navigation/hidden-input/confirmation/TLS/path/report-publication guards and
+  credential transformation functions retain exact ASTs. Isolated imports and
+  noninteractive help using all 31 Docker core COPY modules passed; native
+  installer/launcher Bash syntax passed; report dictionaries/JSON unchanged.
+  Pylance signature checks found both edit-connection and all four directly
+  resolved review call sites compatible. Four changed modules have no Pylance
+  diagnostics; credential_cli retains its pre-existing unused COMPONENTS hint.
+- Complete successful test log:
+  `C:\Users\AliR0824\.copilot\session-state\7be8e089-e99e-4c32-ae0a-4edb6c119247\files\v100-ui-focused-final-20261203-223947.log`;
+  SHA-256 `2995f7b284794da1c0b097d2f269823e4e615c7827448730d77f4f8d1446b6ee`.
+  The earlier attempt remains in v100-ui-focused-20261203-223354.log.
+- Source/packaging checks and actual six synthetic renderer previews:
+  external v100-ui-source-validation-final.log and ccv-core-1.0.0-cli-previews.txt.
+  These are offline renderer fixtures, not additional live evidence.
+- Files affected: five presentation/CLI source files, Dockerfile;
+  test_legacy_cli.py, test_migration_cli.py, test_ldap_cli.py,
+  test_compose_deployment.py; README.md and current INSTALLATION, OPERATIONS,
+  ARCHITECTURE, PROJECT, ROADMAP, RELEASE_NOTES, RELEASE_BUILD,
+  RELEASE_READINESS and PROGRESS documentation. Unrelated README EOF and
+  historical RecoveryLedger blank-line edits remain preserved and unstaged.
+- Distribution: proposed final local source revision, byte-exact ZIP, independently
+  clone-verified Git bundle, revision file and SHA-256 manifest are prepared
+  outside Git, separately from the preserved pre-UI distribution. Actual commit
+  and archive hashes are bound by the distributed revision/checksum artifacts.
+- Status/blockers: focused local preparation verified; owner acceptance of actual
+  appearance pending. Docker unavailable locally; Linux SSH/PuTTY/Docker terminal
+  rendering and new-image execution are not newly live-verified. ASCII fallback
+  works in plain and color-capable test environments. No new dependencies/API calls.
+- Next action: owner reviews actual CLI previews and proposed source revision/
+  checksums. Only after appearance approval, use RELEASE_BUILD.md with that
+  approved revision to build/export the distinct ccv-core:1.0.0 image. Preserve
+  ccv-core:0.9.2, migration packages, configurations and historical checkpoints.
 
 ### QF-06 - Official application/image 1.0.0 alignment
 

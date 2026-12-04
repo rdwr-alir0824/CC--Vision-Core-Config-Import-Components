@@ -5,6 +5,7 @@ from dataclasses import replace
 
 from .scheduler import export_tasks, import_tasks
 from .scheduler_schema import SchedulerError, read_backup
+from .presentation import section, table
 
 
 def _numbers(value, maximum):
@@ -29,11 +30,11 @@ def choose_tasks(records, reader, output):
         output("No Scheduler tasks found.")
         return []
 
-    output("\n===== AVAILABLE SCHEDULER TASKS =====")
+    section(output, "AVAILABLE SCHEDULER TASKS")
 
     for index, task in enumerate(records, 1):
         output(
-            f"{index}. {task.get('name', '<unnamed>')!r} "
+            f"  {index:02d}. {task.get('name', '<unnamed>')!r} "
             f"| {task.get('taskType', '<unknown>')!r} "
             f"| Enabled={task.get('isScheduled') is True}"
         )
@@ -85,14 +86,15 @@ def choose_tasks(records, reader, output):
 
 
 def show_results(output, results, heading):
-    output(f"\n===== {heading} =====")
-
-    for row in results:
-        output(f"[{row.status}] {row.name!r}: {row.reason}")
+    section(output, heading)
+    table(output, ("Status", "Task", "Diagnostic"), (
+        (f"[{row.status}]", repr(row.name), row.reason)
+        for row in results
+    ))
 
     counts = Counter(row.status for row in results)
 
-    for status in (
+    statuses = (
         "CREATE",
         "SUCCESS",
         "SKIPPED",
@@ -104,8 +106,8 @@ def show_results(output, results, heading):
         "FAILED",
         "CANCELLED",
         "NOT_ATTEMPTED",
-    ):
-        output(f"{status}: {counts[status]}")
+    )
+    table(output, ("Status", "Count"), ((status, counts[status]) for status in statuses))
 
 
 def export_menu(
@@ -138,7 +140,7 @@ def export_menu(
     if path.suffix.lower() != ".json":
         raise SchedulerError("A JSON filename is required.")
 
-    output("\n===== REVIEW SCHEDULER EXPORT =====")
+    section(output, "REVIEW SCHEDULER EXPORT")
 
     review_fn(output, config)
 
@@ -199,7 +201,7 @@ def import_menu(
         return
 
     product = reader(
-        "Destination product: 1 Vision, 2 Cyber Controller: "
+        "Destination product: 1 APSolute Vision, 2 Cyber Controller: "
     ).strip()
 
     if product not in ("1", "2"):
@@ -224,7 +226,7 @@ def import_menu(
 
     assessment_only = mode != "2"
 
-    output("\n===== REVIEW SCHEDULER MIGRATION =====")
+    section(output, "REVIEW SCHEDULER MIGRATION")
 
     review_fn(output, config)
 
@@ -299,6 +301,8 @@ def import_menu(
 
         output(f"Candidate tasks: {len(creates)}")
         output(f"Enabled candidate tasks: {active_count}")
+        output(f"Destination Device to modify: {config.origin}")
+        output("Component: Scheduler. Enter declines creation; :cancel cancels the operation.")
         output(
             "CREATE means eligible candidate, not guaranteed "
             "destination task-type compatibility."

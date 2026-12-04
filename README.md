@@ -5,10 +5,13 @@
 The application/report version and official image default are **1.0.0** /
 `ccv-core:1.0.0`. Functional behavior remains that of qualified v0.9.2 revision
 `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`; package schema remains **1.0**.
-Only release-version metadata and directly dependent assertions changed.
+Release-version metadata and the owner-authorized interactive presentation
+changed; migration functionality did not. The pre-UI reference is
+`4229c44557aa51f5694d8d92d4e69f7088678faf`.
 The new release image must be built and offline-validated separately; it is not
 the previously qualified `ccv-core:0.9.2` binary. Preserve that image and all
-existing evidence. Final release approval/tagging/publication remain pending.
+existing evidence. Owner review of the actual CLI appearance is required before
+image build, push, tagging or publication.
 
 The live-qualified scenario is **Vision 5.4.9 -> Cyber Controller 10.15.0.2
 against an existing destination**: source package export, read-only assessment,
@@ -37,6 +40,9 @@ Current release documents:
 Use the release image with its matching committed source revision, not a moving
 development branch or the old baseline checkout. Menu **12** displays application
 version 1.0.0; **13** exits.
+The grouped menu uses zero-padded display labels; enter existing option values
+**1-13**, without a leading zero. Source/Destination Device prompts, offline
+backup selection and status tables do not change accepted inputs or approvals.
 Do not repeat the preserved successful migration or modify its qualification
 package/evidence. New live operations always require their own authorization.
 

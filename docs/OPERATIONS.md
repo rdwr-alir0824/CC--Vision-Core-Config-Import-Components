@@ -3,7 +3,8 @@
 ## Scope and authorization
 
 Use release runtime 1.0.0 and the [restricted compatibility statement](API_MATRIX.md).
-Its version-only functional baseline is v0.9.2; new image validation is separate
+Its functional baseline is v0.9.2 with version metadata and presentation-only
+refinement; new image validation is separate
 from the retained live migration evidence.
 The retained Vision 5.4.9 -> CC 10.15.0.2 existing-destination qualification is
 complete; do not repeat it for release closure. The existing package at
@@ -29,6 +30,18 @@ Live mode requires an interactive terminal. Enter credentials only at hidden
 password prompts. Never record passwords/cookies, raw payloads or package contents
 in a troubleshooting transcript. Menu **12** shows information; **13** exits.
 
+The menu groups Site/Device, LDAP, Scheduler, complete migration and utilities.
+Display labels are 01-13; enter the existing numbers **1-13** without leading
+zeros. No new product choices or input aliases were introduced. The terminal
+presentation is plain ASCII on both plain and color-capable terminals: no color
+dependency, clearing, delays or ANSI sequences.
+
+Connection prompts identify **Source Device** for exports and **Destination
+Device** for imports. Compatibility assessment first identifies the selected
+offline source backup, then requests a separate live destination connection.
+Product choices retain values 1/2; the displayed names are APSolute Vision and
+Cyber Controller. Missing software-version metadata is not a compatibility pass.
+
 | Menu | Operation | Important boundary |
 |---|---|---|
 | 1 | Export Sites and Devices | Select Physical, Organization or both; read-only collection |
@@ -44,6 +57,13 @@ in a troubleshooting transcript. Menu **12** shows information; **13** exits.
 | 13 | Exit | Clean menu exit |
 
 ## File handling and offline preparation
+
+JSON/INI selectors use aligned numbered filenames without reading or displaying
+backup contents. JSON selection still accepts a number or filename, or Q to
+cancel; visible prompts retain :back and :cancel navigation. An empty list does
+not prevent entering an existing filename. INI navigation returns to the
+credential menu on :back. File sizes/new metadata reads were deliberately not
+added: existing selectors do not already supply those values safely.
 
 - Keep runtime/incoming permissions from [INSTALLATION.md](INSTALLATION.md).
 - Transfer through approved SSH/WinSCP channels into protected incoming storage.
@@ -74,6 +94,19 @@ save assessment/execution reports rather than skipping publication. Bind the
 selected package, actual destination/version and roots to the approved scope.
 Read-only assessment may authenticate, but requests zero configuration writes.
 CREATE means eligible, not guaranteed API compatibility.
+
+Terminal tables separate eligible creation candidates, existing/skipped objects,
+excluded/blocked candidates and execution outcomes, preserving every status and
+diagnostic. Destination inventory is shown only when supplied by the report;
+discovered roots are not advertised as a complete inventory. Counts are obtained
+from package inventory and existing result/report data, not qualification totals.
+JSON report schemas/content are unchanged. Retain the report-location output.
+
+Authorization reviews identify the destination, component, source/selected
+candidate counts and existing Scheduler activation warnings. Enter still
+declines [y/N] prompts. No confirmation is automatic or removed, and :back /
+:cancel retain their existing behavior. PARTIAL, STOPPED, FAILED and uncertain
+outcomes must not be interpreted as complete success.
 
 Integrated execution order:
 

@@ -1,6 +1,7 @@
 # CCV Core restricted v1.0.0 release notes
 
-Status: version-only source preparation complete; final owner
+Status: version/presentation-only source preparation complete; owner CLI appearance
+review and final owner
 acceptance/tagging/publication pending. Application/image version is 1.0.0.
 The new image must be built and offline-validated before binary distribution.
 
@@ -17,8 +18,9 @@ The new image must be built and offline-validated before binary distribution.
 | Migration package schema | 1.0, unchanged |
 | Exact live-qualified pair | Vision 5.4.9 -> Cyber Controller 10.15.0.2, existing destination |
 
-The release adds version-only metadata alignment, documentation/packaging
-preparation and accepted scope boundaries, not features or functional changes.
+The release adds metadata alignment, presentation-only CLI refinement,
+documentation/packaging preparation and accepted scope boundaries, not migration
+features or functional changes.
 The v1.0.0 binary has new provenance and is not the previously live-qualified image.
 Historical experimental
 workflows/tests and the `cc_vision_import` package are preserved.
@@ -110,7 +112,9 @@ Do not mass-replace historical/experimental version strings.
 Installation uses the committed release checkout matching the new image revision.
 The old functional checkpoint remains unchanged and separately identifiable.
 
-Focused validation: 11/11 selected version/menu/package/assessment/execution/
+Pre-UI version-only validation at
+`4229c44557aa51f5694d8d92d4e69f7088678faf`:
+11/11 selected version/menu/package/assessment/execution/
 credential/core-Compose/Dockerfile tests passed in 0.405 seconds, exit 0.
 Native installer/launcher Bash syntax passed. Production files match the qualified
 baseline except exactly six version substitutions; Python ASTs match after
@@ -119,6 +123,41 @@ The initial named-selector invocation from repository root failed module lookup;
 executing the same selectors from tests corrected the runner setup. No application
 defect was involved and the complete log retains both attempts.
 No full regression or live migration qualification was repeated.
+
+## Final interactive CLI refinement
+
+- Professional versioned CCV CORE header, grouped 01-13 display labels and
+  consistent prompts; accepted option values remain 1-13 without leading zeros.
+- Explicit Source/Destination Device connection terminology, descriptive product
+  names and offline backup/credential descriptions.
+- Reusable ASCII operation sections, aligned file lists, inventory/status tables
+  and report-location output; no colors, terminal clearing or new dependencies.
+- Destination/component/candidate context at existing authorization gates;
+  hidden passwords, default-deny confirmations, navigation and Scheduler
+  activation/cardinality warnings are preserved.
+- Migration engines, API/auth/TLS, package schema/integrity, report JSON,
+  credential transformation, execution ordering and recovery remain unchanged.
+  Docker changes consist solely of including the new presentation helper in
+  the core COPY list; container security and historical workflows are untouched.
+
+Focused final UI validation: **135/135 passed**, zero failures/errors/skips,
+18.242 seconds, process exit 0. This covers related CLI, navigation, authorization,
+security-warning and credential suites plus core packaging assertions; it is not
+another full regression or live qualification. The first focused run had one
+old-prompt presentation assertion/test-hook mismatch; both were updated while
+preserving the pre-write confirmation timing assertion.
+Isolated imports/noninteractive help for all 31 core COPY modules, native
+installer/launcher syntax, exact guarded-function ASTs and report nonmutation/
+JSON checks passed. Pylance reported no diagnostics in four changed modules;
+credential_cli retains its existing unused COMPONENTS hint.
+Actual synthetic renderer previews and the full external test log are recorded
+in [PROGRESS.md](PROGRESS.md). They do not establish new laboratory evidence.
+
+The pre-UI commit/distribution remains preserved. The regenerated proposed source
+distribution carries its own exact local revision and SHA-256 manifest.
+**Owner appearance approval is required before image build, push, tagging or
+publication.** The new image must use that approved source revision, not the
+pre-UI commit or historical v0.9.2 image.
 
 ## Packaging preparation and final acceptance
 

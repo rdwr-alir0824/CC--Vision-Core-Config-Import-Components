@@ -4,8 +4,10 @@
 
 The authoritative functional baseline is the legacy-first `cc_vision_import`
 runtime at `b63f07adc39ba6b70fab1eb7eb3792233ef15a4f`, version 0.9.2.
-Restricted v1.0.0 preparation changes only application/report version constants
-and core deployment image defaults, plus dependent assertions/documentation.
+Restricted v1.0.0 preparation changes application/report version constants,
+core deployment image defaults and the approved interactive presentation only,
+plus dependent assertions/documentation. Pre-UI source revision
+`4229c44557aa51f5694d8d92d4e69f7088678faf` is retained.
 Release runtime/image are 1.0.0; the schema and functional architecture are unchanged.
 Earlier experimental frameworks remain preserved but are not the production
 orchestration path or new release prerequisites.
@@ -23,6 +25,7 @@ Owner / appliance-local terminal
 
 | Responsibility | Existing implementation |
 |---|---|
+| Interactive presentation | `presentation.py`, used only by `ccv.py`, `migration_cli.py`, `scheduler_cli.py` and `credential_cli.py`; reusable ASCII headers/file lists/tables, no network operations, colors or report mutation |
 | Deployment | [install.sh](../install.sh), [ccv-core.sh](../ccv-core.sh), dedicated `core` stage in [Dockerfile](../Dockerfile); native Docker primary, Compose optional |
 | Controller/session/HTTP | `config.py`, `client.py`, shared `http_backend.py`, `transport.py`, `authentication.py`, `tls_policy.py`; bounded requests, private cookies, local cleanup, no automatic write retries |
 | Sites and Devices | `objects.py`; independent Physical/Organization trees, explicit destination root/parent mapping, minimal creates and bounded hierarchy readback |
@@ -60,6 +63,9 @@ The new image must match the committed 1.0.0 release source, not the historical
 0.9.2 baseline. It requires its own offline image/launcher validation before
 distribution; accepted live migration evidence remains v0.9.2 evidence.
 Build/export provenance is defined in [RELEASE_BUILD.md](RELEASE_BUILD.md).
+The new helper is added only to the core stage's explicit COPY list; container
+security/default-stage behavior is unchanged. Owner CLI appearance review is the
+next gate, before any new image build, push, tag or publication.
 
 Uncertain writes require independent read-only reconciliation and owner approval,
 not automatic rollback or retry. Local close is not remote logout proof; hard DNS

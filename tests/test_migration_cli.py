@@ -1,10 +1,12 @@
 import tempfile
 import unittest
+import copy
 
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from cc_vision_import.ccv import main
+from cc_vision_import import ccv, presentation
 from cc_vision_import import migration_cli as cli
 from cc_vision_import.files import load_json
 from cc_vision_import.migration_package import (
@@ -484,6 +486,142 @@ class MigrationCliTests(unittest.TestCase):
             self.report_path.read_text(),
             "original",
         )
+
+    def test_report_presentation_preserves_data_and_all_statuses(self):
+        statuses = (
+            "CREATE", "SKIPPED", "EXCLUDED", "BLOCKED",
+            "SUCCESS", "FAILED", "CANCELLED", "NOT_ATTEMPTED",
+        )
+        report = {
+            **self.report,
+            "assessment_only": False,
+            "status": "PARTIAL",
+            "reason": "destination_outcome_uncertain",
+            "counts": {status: 1 for status in statuses},
+            "results": [{
+                "status": status,
+                "component": "scheduler",
+                "object_type": "Task",
+                "name": "synthetic-\x1b[31m\n" + status,
+                "reason": "synthetic-diagnostic-" + status,
+            } for status in statuses],
+        }
+        original = copy.deepcopy(report)
+        output = []
+        cli.show_report(output.append, report, "SYNTHETIC EXECUTION PREVIEW")
+        rendered = "\n".join(output)
+        self.assertEqual(report, original)
+        self.assertNotIn("\x1b", rendered)
+        self.assertIn("\\x1b[31m\\n", rendered)
+        self.assertIn("Migration status: PARTIAL", rendered)
+        self.assertIn("Review incomplete or blocked objects", rendered)
+        for status in statuses:
+            self.assertEqual(rendered.count(f"[{status}]"), 1)
+            self.assertIn("synthetic-diagnostic-" + status, rendered)
+        for heading in (
+            "ELIGIBLE CREATION CANDIDATES", "EXISTING / SKIPPED OBJECTS",
+            "EXCLUDED CANDIDATES", "BLOCKED CANDIDATES", "EXECUTION OUTCOMES",
+        ):
+            self.assertIn(heading, rendered)
+
+    def test_initial_authorization_default_still_declines(self):
+        def invoke(*args, **kwargs):
+            self.assertFalse(kwargs["confirm"](self.report))
+            return {
+                **self.report,
+                "format": "ccv-core-execution",
+                "assessment_only": False,
+                "status": "CANCELLED",
+                "reason": "operator_cancelled",
+                "phases": [],
+            }
+        with patch.object(cli, "execute_migration_package", side_effect=invoke):
+            output = self.run_cli([*self.destination_inputs("10"), ""])
+        self.assertIn("Destination Device to modify: https://destination.example.invalid", output)
+        self.assertIn("Enter declines authorization", output)
+        self.assertIn("Migration status: CANCELLED", output)
+
+
+class PresentationTests(unittest.TestCase):
+
+    def test_menu_is_ascii_aligned_on_plain_and_color_capable_terminals(self):
+        outputs = []
+        for terminal in ("dumb", "xterm-256color"):
+            with patch.dict("os.environ", {"TERM": terminal}):
+                messages = []
+                reader = Mock(return_value="13")
+                main([], input_fn=reader, output_fn=messages.append)
+                outputs.append("\n".join(messages))
+                reader.assert_called_once_with("Select an option [1-13]: ")
+        self.assertEqual(outputs[0], outputs[1])
+        self.assertTrue(ccv.MENU.isascii())
+        self.assertNotIn("\x1b", outputs[0])
+        self.assertTrue(all(len(line) <= 60 for line in ccv.MENU.splitlines()))
+        option_lines = [line for line in ccv.MENU.splitlines() if line.startswith("  ") and ". " in line]
+        self.assertEqual([line[2:4] for line in option_lines], [f"{number:02d}" for number in range(1, 14)])
+
+    def test_role_prompts_keep_hidden_password_and_connection_values(self):
+        for source in (True, False):
+            with self.subTest(source=source), patch.dict("os.environ", {"CCV_TRUSTED_CA": ""}):
+                role = "Source" if source else "Destination"
+                values = (["1"] if source else []) + ["device.example.invalid", "synthetic-operator", ""]
+                reader = Mock(side_effect=values)
+                password = Mock(return_value=SECRET)
+                messages = []
+                config, authorized = ccv._config(reader, password, messages.append, source=source)
+                self.assertEqual(config.address, "device.example.invalid")
+                self.assertEqual(config.username, "synthetic-operator")
+                self.assertEqual(config.password, SECRET)
+                self.assertEqual(config.product, "vision" if source else "cyber-controller")
+                self.assertTrue(config.verify_tls)
+                self.assertFalse(authorized)
+                password.assert_called_once_with(f"{role} password: ")
+                prompts = [call.args[0] for call in reader.call_args_list]
+                self.assertIn(f"{role} management IP or hostname: ", prompts)
+                self.assertIn(f"{role} username: ", prompts)
+                self.assertNotIn(f"{role} password: ", prompts)
+                self.assertIn(f"{role.upper()} DEVICE", "\n".join(messages))
+                self.assertNotIn(SECRET, "\n".join(messages))
+
+    def test_backup_list_selects_same_file_without_displaying_contents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("b.json", "a.json", "ignore.ini"):
+                (root / name).write_text("synthetic-content-not-for-display", encoding="ascii")
+            messages = []
+            with patch.object(ccv.Path, "cwd", return_value=root):
+                selected = ccv._choose_import_file(Mock(return_value="2"), messages.append)
+            self.assertEqual(selected, root / "b.json")
+            rendered = "\n".join(messages)
+            self.assertIn("  01. 'a.json'", rendered)
+            self.assertIn("  02. 'b.json'", rendered)
+            self.assertIn("Q. Cancel operation", rendered)
+            self.assertIn(":back", rendered)
+            self.assertNotIn("ignore.ini", rendered)
+            self.assertNotIn("synthetic-content-not-for-display", rendered)
+
+    def test_empty_backup_list_and_navigation(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(ccv.Path, "cwd", return_value=Path(directory)):
+            for answer, exception in (("q", ccv.OperationCancelled), (":cancel", ccv.OperationCancelled), (":back", ccv.BackToPrevious)):
+                with self.subTest(answer=answer):
+                    messages = []
+                    with self.assertRaises(exception):
+                        ccv._choose_import_file(ccv._navigation_reader(Mock(return_value=answer)), messages.append)
+                    self.assertIn("No eligible JSON backup files", "\n".join(messages))
+
+    def test_invalid_menu_inputs_keep_existing_dispatch_semantics(self):
+        messages = []
+        password = Mock()
+        main([], input_fn=Mock(side_effect=["01", "00", "14", "13"]), password_fn=password, output_fn=messages.append)
+        self.assertEqual("\n".join(messages).count("Invalid menu choice"), 3)
+        password.assert_not_called()
+
+    def test_table_alignment_and_ascii_escape(self):
+        messages = []
+        presentation.table(messages.append, ("Status", "Name"), (("SUCCESS", "synthetic"), ("FAILED", "x\x1b[31m\n")))
+        self.assertEqual([line.index("synthetic") for line in messages if "synthetic" in line], [11])
+        self.assertIn("  FAILED   x\\x1b[31m\\n", messages)
+        self.assertTrue(all(line.isascii() and "\x1b" not in line for line in messages))
 
 
 if __name__ == "__main__":

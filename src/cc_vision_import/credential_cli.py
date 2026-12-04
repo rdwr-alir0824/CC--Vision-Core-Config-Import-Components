@@ -25,10 +25,11 @@ from .migration_package import (
     save_package,
 )
 from .migration_export import APPLICATION_VERSION
+from .presentation import numbered_files, section
 from .objects import inspect_import, _validate_import
 
 
-MENU = """===== MODIFY EXPORTED CREDENTIALS =====
+MENU = """===== OFFLINE DEVICE CREDENTIAL PREPARATION =====
 
 1. Review existing usernames
 2. Add interactive credential mapping
@@ -54,7 +55,7 @@ def _number(reader, prompt, count):
 
 
 def _show_inventory(inventory, output):
-    output("\n===== EXISTING USERNAMES =====")
+    section(output, "EXISTING USERNAMES")
 
     for protocol, usernames in inventory.items():
         output(protocol + ":")
@@ -144,13 +145,12 @@ def _choose_ini(reader, output):
         key=lambda path: (path.name.casefold(), path.name),
     )
 
-    output("\n===== AVAILABLE INI FILES =====")
-
-    for index, path in enumerate(files, 1):
-        output(f"{index}. {path.name!r}")
+    section(output, "AVAILABLE INI FILES")
+    numbered_files(output, [path.name for path in files])
 
     if not files:
         output("No INI files in the current directory.")
+    output(":back returns to the credential menu; :cancel returns to the main menu.")
 
     choice = reader(
         "Select file number or enter INI filename: "
@@ -203,7 +203,7 @@ def _review_rules(rules, reader, output):
         output("No credential mappings configured.")
         return rules
 
-    output("\n===== CONFIGURED MAPPINGS =====")
+    section(output, "CONFIGURED MAPPINGS")
 
     for index, rule in enumerate(rules, 1):
         output(
@@ -306,7 +306,7 @@ def _preview_and_save(
 
     result = transform_credentials(configuration, rules)
 
-    output("\n===== PROPOSED CREDENTIAL CHANGES =====")
+    section(output, "PROPOSED CREDENTIAL CHANGES")
     output(f"Total Devices: {result.total_devices}")
     output(f"Affected Devices: {result.changed_devices}")
     output(f"Protocol changes: {result.changed_protocols}")
@@ -534,7 +534,7 @@ def _preview_and_save_package(
         package, rules
     )
 
-    output("\n===== PROPOSED PACKAGE CREDENTIAL CHANGES =====")
+    section(output, "PROPOSED PACKAGE CREDENTIAL CHANGES")
 
     output(
         "Device counts are tree entries, not necessarily "
@@ -661,7 +661,7 @@ def modify_exported_credentials(
         output(f"Sites={summary.site_count}, Devices={summary.device_count}")
 
     rules = []
-    output("Offline operation. No live API access required.")
+    output("Offline operation. Modifies an exported backup file; no live Device connection or API access.")
 
     _show_inventory(inventory, output)
 
@@ -669,7 +669,7 @@ def modify_exported_credentials(
         output("\n" + MENU)
         output(f"Configured mappings: {len(rules)}")
 
-        choice = reader("Select option: ").strip()
+        choice = reader("Select an option [1-7]: ").strip()
 
         if choice == "7":
             return

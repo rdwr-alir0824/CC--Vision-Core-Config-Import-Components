@@ -14,6 +14,8 @@ from .client import ClientError
 from .scheduler_schema import SchedulerError
 from .scheduler_cli import export_menu, import_menu
 from .migration_cli import run as run_migration, MigrationCliError
+from .migration_export import APPLICATION_VERSION
+from .presentation import OPERATIONS, main_menu, numbered_files, product_name, section, table
 from .ldap_permissions import (
     LdapError,
     export_permissions,
@@ -33,23 +35,7 @@ from .objects import (
 )
 
 
-MENU = """CCV Core - Configuration Migration Utility
-
-1. Export Sites and Devices
-2. Import Sites and Devices
-3. Modify exported credentials
-4. Export LDAP configuration
-5. Import LDAP configuration
-6. Export Scheduler configuration
-7. Import Scheduler configuration
-
-8. Export complete migration package
-9. Assess migration package compatibility
-10. Import migration package
-
-11. Manage backup files
-12. Application information
-13. Exit"""
+MENU = main_menu(APPLICATION_VERSION)
 
 
 class CliInputError(ValueError):
@@ -119,6 +105,8 @@ def _config(
     reader: Callable[[str], str], password_reader: Callable[[str], str],
     output: Callable[[str], None], *, source: bool,
 ) -> tuple[ControllerConfig, bool]:
+    role = "Source" if source else "Destination"
+    section(output, f"{role.upper()} DEVICE")
     try:
         allow_exceptions = exceptions_allowed(
             os.environ.get(
@@ -145,7 +133,7 @@ def _config(
                 )
 
                 prompt = (
-                    "Source product: 1 Vision, "
+                    "Source product: 1 APSolute Vision, "
                     "2 Cyber Controller"
                 )
 
@@ -172,7 +160,7 @@ def _config(
                 step = 1
 
             elif step == 1:
-                prompt = "Controller address"
+                prompt = f"{role} management IP or hostname"
 
                 if address:
                     prompt += f" [{address!r}]"
@@ -182,7 +170,7 @@ def _config(
                 step = 2
 
             elif step == 2:
-                prompt = "Username"
+                prompt = f"{role} username"
 
                 if username:
                     prompt += f" [{username!r}]"
@@ -195,7 +183,7 @@ def _config(
                 config = ControllerConfig(
                     address=address,
                     username=username,
-                    password=password_reader("Password: "),
+                    password=password_reader(f"{role} password: "),
                     product=product,
                     trusted_ca=trusted_ca,
                 )
@@ -278,10 +266,12 @@ def _edit_connection(
     reader: Callable[[str], str],
     password_reader: Callable[[str], str],
     output: Callable[[str], None],
+    *,
+    role: str = "Destination",
 ) -> tuple[ControllerConfig, bool]:
 
     if field == "2":
-        address = _required(reader, "Controller address: ")
+        address = _required(reader, f"{role} management IP or hostname: ")
 
         new_config = replace(
             config,
@@ -292,7 +282,7 @@ def _edit_connection(
         if not config.verify_tls:
             output(
                 "Previous unverified TLS authorization cleared. "
-                "Edit TLS verification to authorize the new destination."
+                f"Edit TLS verification to authorize the new {role.lower()} Device."
             )
 
         return new_config, False
@@ -300,13 +290,13 @@ def _edit_connection(
     if field == "3":
         return replace(
             config,
-            username=_required(reader, "Username: "),
+            username=_required(reader, f"{role} username: "),
         ), tls_authorized
 
     if field == "4":
         return replace(
             config,
-            password=password_reader("Password: "),
+            password=password_reader(f"{role} password: "),
         ), tls_authorized
 
     if field == "5":
@@ -375,7 +365,7 @@ def _export(
     paths = _export_paths(reader, trees)
 
     while True:
-        output("\n===== REVIEW EXPORT PARAMETERS =====")
+        section(output, "REVIEW EXPORT PARAMETERS")
 
         product_name = (
             "APSolute Vision"
@@ -384,9 +374,9 @@ def _export(
         )
 
         output(f"Source product: {product_name}")
-        output(f"Controller: {config.origin}")
-        output(f"Username: {config.username!r}")
-        output("Password: [configured]")
+        output(f"Source Device: {config.origin}")
+        output(f"Source username: {config.username!r}")
+        output("Source password: [configured]")
 
         output(
             "TLS verification: "
@@ -413,11 +403,11 @@ def _export(
         if choice != "e":
             raise OperationCancelled
 
-        output("\n===== EDIT EXPORT PARAMETERS =====")
+        section(output, "EDIT EXPORT PARAMETERS")
         output("1. Source product")
-        output("2. Controller address")
-        output("3. Username")
-        output("4. Password")
+        output("2. Source management IP or hostname")
+        output("3. Source username")
+        output("4. Source password")
         output("5. TLS verification")
         output("6. Selected trees")
         output("7. Output filenames")
@@ -438,7 +428,7 @@ def _export(
         try:
             if field == "1":
                 product = reader(
-                    "Source product: 1 Vision, 2 Cyber Controller: "
+                    "Source product: 1 APSolute Vision, 2 Cyber Controller: "
                 ).strip()
 
                 if product not in ("1", "2"):
@@ -475,6 +465,7 @@ def _export(
                     reader,
                     password_reader,
                     output,
+                    role="Source",
                 )
 
             elif field == "6":
@@ -530,6 +521,7 @@ def _export(
     except (KeyboardInterrupt, EOFError):
         output("Export interrupted; no complete result is confirmed. Check the selected output files.")
         raise
+    section(output, "EXPORT RESULTS")
     for tree, result in results.items():
         output(
             f"{tree}: {result.status}; output={paths[tree]}; "
@@ -545,7 +537,7 @@ def _summary(
     output: Callable[[str], None], config: ControllerConfig, tree: str,
     path: Path, summary: ImportSummary,
 ) -> None:
-    output(f"Destination controller: {config.origin}")
+    output(f"Destination Device: {config.origin}")
     output(f"Destination tree: {tree}")
     output(f"Input JSON: {path}")
     output(f"Source root: {summary.source_root_name!r}; ID={summary.source_root_id!r}")
@@ -576,15 +568,15 @@ def _choose_import_file(
         key=lambda path: (path.name.casefold(), path.name),
     )
 
-    output("\nAvailable JSON files:")
+    section(output, "Available JSON files", "Select an exported backup; file contents and credentials are not displayed.")
 
     if files:
-        for index, path in enumerate(files, 1):
-            output(f"{index}. {path.name!r}")
+        numbered_files(output, [path.name for path in files])
     else:
-        output("No JSON files found in the current directory.")
+        output("No eligible JSON backup files found in the current directory. You may enter a filename.")
 
     output("Q. Cancel operation")
+    output(":back returns to the previous step; :cancel returns to the main menu.")
 
     choice = _required(
         reader,
@@ -670,11 +662,11 @@ def _import(
     tree = _tree(reader)[0]
 
     while True:
-        output("\n===== REVIEW IMPORT PARAMETERS =====")
+        section(output, "REVIEW IMPORT PARAMETERS")
         _summary(output, config, tree, path, summary)
 
-        output(f"Username: {config.username!r}")
-        output("Password: [configured]")
+        output(f"Destination username: {config.username!r}")
+        output("Destination password: [configured]")
         output(
             "TLS verification: "
             + ("Enabled" if config.verify_tls else "Disabled")
@@ -694,11 +686,11 @@ def _import(
         if choice != "e":
             raise OperationCancelled
 
-        output("\n===== EDIT IMPORT PARAMETERS =====")
+        section(output, "EDIT IMPORT PARAMETERS")
         output("1. Input JSON file")
-        output("2. Controller address")
-        output("3. Username")
-        output("4. Password")
+        output("2. Destination management IP or hostname")
+        output("3. Destination username")
+        output("4. Destination password")
         output("5. TLS verification")
         output("6. Destination tree")
         output("B. Back to review")
@@ -763,7 +755,9 @@ def _import(
         try:
             return _confirm(
                 reader,
-                "Create objects under this destination root? [y/N]: ",
+                f"Authorize Site/Device creation from {actual.site_count} source Sites "
+                f"and {actual.device_count} source Devices under this {tree} root "
+                f"on {config.origin}? [y/N] (Enter cancels): ",
             )
         except (BackToPrevious, OperationCancelled):
             return False
@@ -778,15 +772,15 @@ def _import(
     except (KeyboardInterrupt, EOFError):
         output("Import interrupted. Any attempted writes need destination review; no automatic rollback.")
         raise
+    section(output, "EXECUTION RESULTS")
     if result.error_code == "import_cancelled":
         output("Import cancelled before object writes.")
     else:
         output(f"Import: {result.status}")
-    for kind, counts in result.counts.items():
-        output(
-            f"{kind}s: SUCCESS={counts['SUCCESS']}, SKIPPED={counts['SKIPPED']}, "
-            f"FAILED={counts['FAILED']}"
-        )
+    table(output, ("Object", "SUCCESS", "SKIPPED", "FAILED"), (
+        (f"{kind}s", counts["SUCCESS"], counts["SKIPPED"], counts["FAILED"])
+        for kind, counts in result.counts.items()
+    ))
     for item in result.objects:
         if item.status == "FAILED":
             output(f"  {item.object_type} ID={item.source_id!r}: FAILED; {item.reason}")
@@ -797,17 +791,11 @@ def _import(
 
 
 
-def _ldap_connection_review(output, config):
-    product = (
-        "APSolute Vision"
-        if config.product == "vision"
-        else "Cyber Controller"
-    )
-
-    output(f"Controller product: {product}")
-    output(f"Controller: {config.origin}")
-    output(f"Username: {config.username!r}")
-    output("Password: [configured]")
+def _ldap_connection_review(output, config, *, role="Destination"):
+    output(f"{role} product: {product_name(config.product)}")
+    output(f"{role} Device: {config.origin}")
+    output(f"{role} username: {config.username!r}")
+    output(f"{role} password: [configured]")
     output(
         "TLS verification: "
         + ("Enabled" if config.verify_tls else "Disabled")
@@ -822,7 +810,7 @@ def _export_scheduler(
         config_fn=_config,
         path_fn=_path,
         confirm_fn=_confirm,
-        review_fn=_ldap_connection_review,
+        review_fn=lambda output, config: _ldap_connection_review(output, config, role="Source"),
     )
 
 
@@ -859,9 +847,9 @@ def _export_ldap(
     if path.suffix.lower() != ".json":
         raise CliInputError("A JSON filename is required.")
 
-    output("\n===== REVIEW LDAP EXPORT =====")
+    section(output, "REVIEW LDAP EXPORT")
 
-    _ldap_connection_review(output, config)
+    _ldap_connection_review(output, config, role="Source")
 
     output(f"Output JSON: {path}")
     output("Scope: LDAP object permissions and role associations.")
@@ -901,7 +889,7 @@ def _import_ldap(
         return
 
     product = reader(
-        "Destination product: 1 Vision, 2 Cyber Controller: "
+        "Destination product: 1 APSolute Vision, 2 Cyber Controller: "
     ).strip()
 
     if product not in ("1", "2"):
@@ -920,7 +908,7 @@ def _import_ldap(
         ),
     )
 
-    output("\n===== REVIEW LDAP IMPORT =====")
+    section(output, "REVIEW LDAP IMPORT")
 
     _ldap_connection_review(output, config)
 
@@ -938,12 +926,11 @@ def _import_ldap(
         raise OperationCancelled
 
     def confirm(plan):
-        output("\n===== LDAP IMPORT PLAN =====")
+        section(output, "LDAP IMPORT PLAN")
 
-        for row in plan:
-            output(
-                f"[{row.status}] {row.group!r}: {row.reason}"
-            )
+        table(output, ("Status", "LDAP group", "Diagnostic"), (
+            (f"[{row.status}]", repr(row.group), row.reason) for row in plan
+        ))
 
         creates = sum(
             row.status == "CREATE" for row in plan
@@ -957,7 +944,8 @@ def _import_ldap(
 
         return _confirm(
             reader,
-            "Authorize LDAP permission creation? [y/N]: ",
+            f"Authorize creation of {creates} LDAP permissions on {config.origin}? "
+            "[y/N] (Enter cancels): ",
         )
 
     try:
@@ -976,13 +964,13 @@ def _import_ldap(
         )
         raise
 
-    output("\n===== LDAP IMPORT RESULTS =====")
+    section(output, "LDAP IMPORT RESULTS")
 
-    for row in results:
-        output(
-            f"[{row.status}] {row.group!r}: {row.reason}"
-        )
+    table(output, ("Status", "LDAP group", "Diagnostic"), (
+        (f"[{row.status}]", repr(row.group), row.reason) for row in results
+    ))
 
+    totals = []
     for status in (
         "SUCCESS",
         "SKIPPED",
@@ -992,7 +980,8 @@ def _import_ldap(
         "NOT_ATTEMPTED",
     ):
         total = sum(row.status == status for row in results)
-        output(f"{status}: {total}")
+        totals.append((status, total))
+    table(output, ("Status", "Count"), totals)
 
 
 def _integrated_operation(mode):
@@ -1006,7 +995,9 @@ def _integrated_operation(mode):
             path_fn=_path,
             choose_file=_choose_import_file,
             confirm_fn=_confirm,
-            review_fn=_ldap_connection_review,
+            review_fn=(
+                lambda output, config: _ldap_connection_review(output, config, role="Source")
+            ) if mode == "export" else _ldap_connection_review,
             navigation_exceptions=(
                 BackToPrevious,
                 OperationCancelled,
@@ -1131,12 +1122,13 @@ def main(
     while True:
         try:
             output(MENU)
-            choice = reader("Select option: ").strip()
+            choice = reader("Select an option [1-13]: ").strip()
             if choice == "13":
                 output("Goodbye.")
                 return 0
             if choice == "3":
                 try:
+                    section(output, *OPERATIONS[choice])
                     output(
                         "Navigation: :back, :cancel "
                         "(visible input prompts only)."
@@ -1173,6 +1165,7 @@ def main(
 
             elif choice in ("1", "2", "4", "5", "6", "7", "8", "9", "10", "11", "12"):
                 try:
+                    section(output, *OPERATIONS[choice])
                     live_authorized = args.allow_live
 
                     if args.interactive_live and choice not in ("11", "12"):

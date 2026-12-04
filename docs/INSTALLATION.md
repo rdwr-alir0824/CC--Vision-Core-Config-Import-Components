@@ -13,6 +13,10 @@ Preserve the existing qualified `ccv-core:0.9.2` image, runtime directory,
 original Vision package and evidence. Build `ccv-core:1.0.0` separately using
 [RELEASE_BUILD.md](RELEASE_BUILD.md); do not rename the old binary or repeat live
 migration. Installation of the approved new image does not undo controller writes.
+The final presentation-only source is proposed for owner CLI appearance review.
+Do not execute the image build/export block until that review is approved.
+The retained pre-UI source is `4229c44557aa51f5694d8d92d4e69f7088678faf`;
+use the new source revision file, not that reference, for the future release image.
 
 ## Requirements
 

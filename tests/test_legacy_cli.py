@@ -617,7 +617,44 @@ class LegacyCliTests(OfflineTestCase):
 
 
     def test_exact_main_menu_and_exit(self):
-        expected = 'CCV Core - Configuration Migration Utility\n\n1. Export Sites and Devices\n2. Import Sites and Devices\n3. Modify exported credentials\n4. Export LDAP configuration\n5. Import LDAP configuration\n6. Export Scheduler configuration\n7. Import Scheduler configuration\n\n8. Export complete migration package\n9. Assess migration package compatibility\n10. Import migration package\n\n11. Manage backup files\n12. Application information\n13. Exit'
+        expected = "\n".join((
+            "=" * 60,
+            "CCV CORE".center(60).rstrip(),
+            "Controller Configuration Migration Utility".center(60).rstrip(),
+            "Version 1.0.0".center(60).rstrip(),
+            "APSolute Vision | Cyber Controller".center(60).rstrip(),
+            "=" * 60,
+            "",
+            " SITE & DEVICE MANAGEMENT",
+            " " + "-" * 58,
+            "  01. Export Sites and Devices",
+            "  02. Import Sites and Devices",
+            "  03. Modify Device Credentials",
+            "",
+            " LDAP PERMISSIONS",
+            " " + "-" * 58,
+            "  04. Export LDAP Configuration",
+            "  05. Import LDAP Configuration",
+            "",
+            " SCHEDULER MANAGEMENT",
+            " " + "-" * 58,
+            "  06. Export Scheduler Configuration",
+            "  07. Import Scheduler Configuration",
+            "",
+            " COMPLETE MIGRATION",
+            " " + "-" * 58,
+            "  08. Export Complete Configuration",
+            "  09. Assess Migration Compatibility",
+            "  10. Import Complete Configuration",
+            "",
+            " APPLICATION UTILITIES",
+            " " + "-" * 58,
+            "  11. Manage Backup Files",
+            "  12. Application Information",
+            "  13. Exit Application",
+            "",
+            "=" * 60,
+        ))
         self.assertEqual(MENU, expected)
         output = self.run_menu(["13"])
         self.assertIn(expected, output)
@@ -744,8 +781,8 @@ class LegacyCliTests(OfflineTestCase):
         self.assertEqual(config.product, "vision")
         self.assertTrue(config.verify_tls)
         self.assertEqual(paths, {"Physical": self.output_path})
-        self.password.assert_called_once_with("Password: ")
-        self.assertFalse(any(call.args[0] == "Password: " for call in self.reader.call_args_list))
+        self.password.assert_called_once_with("Source password: ")
+        self.assertFalse(any(call.args[0] == "Source password: " for call in self.reader.call_args_list))
         self.assertFalse(self.exporter.call_args.kwargs["tls_exception_authorized"])
         self.assertFalse(self.exporter.call_args.kwargs["allow_live"])
         self.assertIn("Physical: SUCCESS", output)
@@ -1047,8 +1084,9 @@ class LegacyCliTests(OfflineTestCase):
         self.assertIn("Import creates objects", output)
         self.assertIn("not be automatically updated, moved or deleted", output)
         self.assertIn("Automatic rollback is not supported", output)
-        self.assertIn("Sites: SUCCESS=0, SKIPPED=1, FAILED=0", output)
-        self.assertIn("Devices: SUCCESS=1, SKIPPED=0, FAILED=0", output)
+        self.assertIn("SUCCESS  SKIPPED  FAILED", output)
+        self.assertRegex(output, r"(?m)^  Sites\s+0\s+1\s+0$")
+        self.assertRegex(output, r"(?m)^  Devices\s+1\s+0\s+0$")
 
     def test_import_organization_and_explicit_unverified_tls(self):
         output = self.run_menu(self.import_inputs("2", verify="n", authorize="yes"))
@@ -1068,7 +1106,7 @@ class LegacyCliTests(OfflineTestCase):
     def test_actual_destination_root_confirmation_defaults_to_cancel(self):
         output = self.run_menu(self.import_inputs(final=""))
         self.assertIn("Import cancelled before object writes", output)
-        self.assertIn("Sites: SUCCESS=0, SKIPPED=0, FAILED=0", output)
+        self.assertRegex(output, r"(?m)^  Sites\s+0\s+0\s+0$")
 
     def test_legacy_source_root_identification_delegates_validation(self):
         self.data.pop("source_root")
@@ -1130,7 +1168,7 @@ class LegacyCliTests(OfflineTestCase):
         ))
         output = self.run_menu(self.import_inputs())
         self.assertIn("Import: FAILED", output)
-        self.assertIn("Devices: SUCCESS=0, SKIPPED=0, FAILED=1", output)
+        self.assertRegex(output, r"(?m)^  Devices\s+0\s+0\s+1$")
         self.assertIn("portable-device-83", output)
         self.assertIn("destination_outcome_uncertain:creation_unconfirmed", output)
 
@@ -1149,7 +1187,7 @@ class LegacyCliTests(OfflineTestCase):
     def test_hidden_password_uses_getpass_when_available(self):
         with patch("cc_vision_import.ccv.getpass", return_value=SECRET) as hidden:
             self.run_menu(self.export_inputs(), hidden=True)
-        hidden.assert_called_once_with("Password: ")
+        hidden.assert_called_once_with("Source password: ")
 
     def test_ctrl_c_and_eof_at_menu_exit_gracefully(self):
         for error in (KeyboardInterrupt(), EOFError()):
@@ -1312,15 +1350,15 @@ class LegacyCliTests(OfflineTestCase):
             MemoryResponse(body=json.dumps(after).encode()),
         ])
         def confirm_input(prompt):
-            if "Create objects under" in prompt:
+            if "Authorize Site/Device creation" in prompt:
                 self.assertEqual(len(connections), 2)
             return next(values, "13")
         values = iter(self.import_inputs())
         output = self.run_menu(
             self.import_inputs(), real_import=True, factory=factory, input_handler=confirm_input,
         )
-        self.assertIn("Devices: SUCCESS=1, SKIPPED=0, FAILED=0", output)
-        self.assertTrue(any("Create objects under" in call.args[0] for call in self.reader.call_args_list))
+        self.assertRegex(output, r"(?m)^  Devices\s+1\s+0\s+0$")
+        self.assertTrue(any("Authorize Site/Device creation" in call.args[0] for call in self.reader.call_args_list))
         self.assertEqual(len(connections), 4)
         self.assertTrue(all(connection.close_calls == 1 for connection in connections))
 

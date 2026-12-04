@@ -4,6 +4,12 @@ Status: source preparation/focused checks complete; appliance build/export and
 final owner approval pending. No release tag, push or GitHub publication is
 performed by this procedure. Restricted scope/deferred scenarios remain in
 [RELEASE_NOTES.md](RELEASE_NOTES.md).
+The final source includes an approved-scope presentation-only CLI refinement.
+Owner review of its actual appearance is still pending: **do not execute the
+build/export block, push, tag or publish before appearance approval**.
+Pre-UI revision `4229c44557aa51f5694d8d92d4e69f7088678faf` and its distribution
+are preserved separately. Regenerated proposed source artifacts identify their
+own local revision; owner acceptance does not retroactively qualify that binary.
 
 ## Source distribution
 
@@ -147,7 +153,7 @@ migration pass. Preserve the old image and all historical checkpoint tags.
 
 Proposed GitHub release title: **CCV Core v1.0.0 - restricted qualified scope**.
 Use [RELEASE_NOTES.md](RELEASE_NOTES.md) as the release body, explicitly describing
-inherited v0.9.2 live evidence, version-only changes and deferred scenarios.
+inherited v0.9.2 live evidence, version/presentation-only changes and deferred scenarios.
 Publish only approved source bundle/zip/revision/checksums and new image archive/
 provenance/checksums. Keep build/runtime logs protected unless separately reviewed
 for release; never attach migration packages, credentials or sensitive evidence.
