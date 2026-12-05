@@ -25,10 +25,8 @@ credentials/
 
 # Operational configuration exports
 *.json
-# Only synthetic examples and test fixtures belong in version control.
-!/examples/offline-controller/*.json
-!/examples/vision-backup/profile.json
-!/tests/fixtures/**/*.json
+# Existing tracked fixtures stay versioned. Review new JSON fixtures before
+# explicitly adding their individual paths with git add -f.
 cyber_controller_*.json
 exports/
 backups/
@@ -42,6 +40,18 @@ config/
 *.tar
 *.tar.gz
 *.tgz
+
+# Generated distribution packages, exports, HTTP captures and text dumps
+*.zip
+*.csv
+*.har
+*.txt
+
+# Reviewed dependency manifests must remain available for maintenance.
+!requirements.txt
+!requirements-dev.txt
+!constraints.txt
+!constraints-dev.txt
 
 # Logs
 *.log

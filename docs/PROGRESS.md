@@ -16,6 +16,37 @@ the image build revision and do not require a rebuild. The owner has now supplie
 distribution checksums; downloaded files match all three expected SHA-256 values.
 See [distribution evidence](RELEASE_DISTRIBUTION.md); image ID and tar hash differ.
 
+### POST-RELEASE-SEC - Authorized current-file hardening
+
+- Objective/priority: P1; address all current-file findings from the read-only
+  post-release review without changing application logic or published artifacts.
+- Approval/dependencies: owner selected "Fix all issues" after reviewing the
+  cleanup proposal and sensitive-information findings. Historical/published
+  remediation remains a separate controlled decision.
+- Files affected: README.md, .gitignore and this progress record only.
+- Implemented: removed two concrete lab-destination references from the working
+  README; added ZIP/CSV/HAR/text-dump exclusions with explicit dependency-manifest
+  exceptions; removed broad JSON fixture/example exceptions. Existing tracked
+  fixtures remain versioned; new fixtures require explicit review and file-scoped
+  addition rather than blanket directory exceptions.
+- Verification: 14 hypothetical generated/secret/unreviewed fixture paths are
+  ignored; seven legitimate maintenance paths are allowed; all 23 tracked JSON
+  example/fixture files remain versioned and updateable. Exact two README
+  redactions and preservation of the original EOF edit were checked.
+  Git stdin validation used literal LF bytes after Windows text translation
+  produced quoted-path mismatches in the first inspection attempt.
+- Tests/API operations: no application tests, regression, live requests,
+  migration, Docker operation or qualification repeat. No source/module,
+  installer/launcher behavior, image, release asset or historical tag change.
+- Status/blockers: current-file fixes implemented and locally verified,
+  uncommitted/unstaged. Published source/documentation and Git history still
+  contain the earlier lab identifier; no claim of historical erasure is made.
+  No confirmed live credentials were found, so no unsupported rotation claim.
+- Next action: owner may approve these changes for a separate commit and decide
+  controlled historical/release remediation. The cleanup proposal remains
+  unimplemented; original README EOF and historical PROGRESS blank-line edits
+  remain preserved, with no staging, commit or push.
+
 - Revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Checkpoint: checkpoint/ccv-core-v092-functional
 - Local and remote functional checkpoint verified.

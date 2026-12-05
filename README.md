@@ -794,7 +794,7 @@ cd /opt/radware/storage/scripts/CC--Vision-Core-Config-Import-Components
   --target-version 10.15.0-2
 ```
 
-Choose **2**, then the authorized lab destination `155.1.1.7`. This command was
+Choose **2**, then enter the explicitly authorized destination. This command was
 **not live-tested or deployed** during development. CC 10.10.x remains the
 primary, unverified target; CC 10.15.0-2 observations are not universal contracts.
 For an entirely offline inventory using the same application:
@@ -1125,7 +1125,7 @@ site_inputs=(
 ```
 
 Use the actual original comparison basename if different. Select **2**, enter
-the approved lab destination (currently `155.1.1.7`) and session credentials.
+the explicitly authorized destination and session credentials.
 This operation authenticates and performs fresh **read-only** Site/tree checks
 for the entire hash-bound list. It does not create Sites. Future child-parent
 IDs are planned dependencies, never substituted with the root or source IDs.
