@@ -18,6 +18,13 @@ See [distribution evidence](RELEASE_DISTRIBUTION.md); image ID and tar hash diff
 
 ### POST-RELEASE-SEC - Authorized current-file hardening
 
+Completion update: the owner subsequently authorized the separate housekeeping
+commit, created locally as `2f8e7b695d7972510a729c8f682a0de96584ee63`
+(`chore: improve sensitive artifact exclusion and documentation hygiene`).
+Only the approved security hunks were staged; the original README EOF and
+historical RecoveryLedger blank-line edits remained unstaged. No push was made.
+The preparation-state record below is preserved as historical evidence.
+
 - Objective/priority: P1; address all current-file findings from the read-only
   post-release review without changing application logic or published artifacts.
 - Approval/dependencies: owner selected "Fix all issues" after reviewing the
@@ -46,6 +53,98 @@ See [distribution evidence](RELEASE_DISTRIBUTION.md); image ID and tar hash diff
   controlled historical/release remediation. The cleanup proposal remains
   unimplemented; original README EOF and historical PROGRESS blank-line edits
   remain preserved, with no staging, commit or push.
+
+### TEAM-DEPLOY-002 - Final team kit closure - 2026-12-05
+
+- Objective/priority: P1; close approved internal team deployment housekeeping,
+  preserve the original release, and prepare supplementary publication evidence.
+- Approval/dependencies: owner authorized normal push of security commit
+  `2f8e7b695d7972510a729c8f682a0de96584ee63` and a separate documentation-only
+  commit. Security push succeeded; origin/develop/ccv-core was verified at that
+  exact commit. Documentation commit references are reported separately.
+- Files affected: README.md, HISTORY.md, the three TEAM operator guides and this
+  checkpoint only. The historical README is preserved unchanged after its
+  archival header; source, tests, installer, launcher and image are unchanged.
+- Supplementary archive: `ccv-core-1.0.0-team-kit.zip`, 217,931 bytes, SHA-256
+  `663587f9ab3a62ad8fc6430ed433a80cfe66bf52967fa65e02a3c071bc840915`.
+  It contains the same 36 frozen application/support files plus four current
+  guides and 20 necessary Git metadata files. Its inventory and independent
+  checksum manifest remain outside the repository. Earlier tar.gz review
+  artifacts and all twelve original release assets/checksums are preserved.
+- Focused validation: ZIP CRC, 40 content hashes, 20 metadata hashes, exact
+  built source, stored Unix executable modes, required empty Git refs, clean
+  offline Git content state, 13 guide links and 18 Bash syntax blocks pass.
+  The manual preflight's generated COPY selection matches all 31 frozen modules.
+  Known historical identifier is absent from content and stored Git objects.
+- Confidentiality disposition: owner confirmed every intended internal recipient
+  is authorized to access existing repository history and original release
+  assets. No broader/public distribution or historical-erasure claim is made.
+- Linux preflight: separately authorized isolated staging and read-only
+  `./install.sh --check` on available CC 10.15.0.2. Workstation cannot reach
+  the laboratory, so exact manual SSH instructions are in TEAM_INSTALLATION.md;
+  execution, exit code and log evidence remain pending. No Linux pass is claimed.
+- Release boundaries/next action: retain application 1.0.0/schema 1.0, original
+  v1.0.0 tag/build revision, image and functional checkpoint. No Docker build,
+  reload, launcher/container start, live API operation or regression repeat.
+  Supplementary publication remains held for the manual Linux preflight result
+  and final owner approval. Original unrelated EOF/RecoveryLedger edits remain
+  unstaged; only the explicitly authorized security commit has been pushed.
+
+### TEAM-DEPLOY-001 - Minimal team deployment (initial preparation record)
+
+- Objective/priority: P1; provide a professional operator entry point and a
+  separately identified minimal deployment kit without changing the published
+  application, installer, launcher, image, tag or release assets.
+- Approval/dependencies: owner accepted the cleanup proposal and authorized
+  local housekeeping, shallow/sparse dependency validation and review preparation.
+  Depends on the published v1.0.0 image and exact built source revision.
+- Implementation: concise README and three self-contained operator guides;
+  preserve the security-redacted prior README in root HISTORY.md so its existing
+  relative links retain their base. No engineering source/tests/fixtures,
+  historical implementations, decisions or qualification evidence are removed.
+- Source-content verification: actual GitHub depth-1/blob-filtered/non-cone sparse
+  checkout materializes 36 exact files (336,847 bytes), matching built Git blobs.
+  HEAD/tag target match the built revision; Git status is clean. Both shell
+  scripts parse; installer help, required Dockerfile/executable-launcher/Git gates
+  and core Python help imports pass without Docker or live operations.
+- Packaging boundary: four current guides remain outside the pinned app checkout.
+  Necessary shallow Git metadata must accompany the 40 content files. Only
+  additional locally stored blob is original .gitignore; the old README and
+  historical documentation blobs were not fetched.
+- Verification limitation: Windows native installer executable detection is not
+  Linux mode verification; its Git mode is 100755 and the team archive must encode
+  0755. Real Linux/Docker/storage preflight and external connectivity are not
+  executed locally. No regression, migration qualification or Docker build repeats.
+- Packaging result: separate `ccv-core-1.0.0-team-kit-v1.tar.gz` prepared outside
+  the repository with its own metadata JSON and SHA-256 manifest. Archive is
+  193,128 bytes, SHA-256
+  `b668017d7157a4e7b0bad38c77550309d2fce21885dcc68af1e2dd1d1a0b196e`.
+  Content is 40 files/362,414 bytes plus 20 Git metadata files/121,137 bytes.
+  Against the built full source (168 files/3,736,990 bytes), raw content drops
+  90.30% and file count 76.19%. The archive download is 81.05% smaller than the
+  published full-source ZIP, including necessary Git metadata. Docker image
+  size is unchanged; these are source-content/package gains, not image gains.
+- Focused final evidence: 40/40 payload hashes, 36/36 exact source blobs,
+  13 operator links and 17 Bash blocks pass. Fresh extraction retains built
+  HEAD/tag, shallow state and clean offline content state with lazy fetching
+  disabled. Linux executable headers are 0755 and portable core.filemode=true;
+  Windows content inspection uses its explicit file-mode override, not a Linux
+  execution claim. All twelve original release assets retain their sizes/hashes.
+- Packaging-only correction: initial extraction lacked empty .git/refs when refs
+  were packed. Required empty refs/objects-info directories were added to the
+  unpublished candidate; fresh extraction then passed. No application/installer
+  defect, safety-gate bypass or published-asset replacement was involved.
+- Sensitive-content result: the known redacted identifier is absent from all
+  40 payload files and every locally present Git object. No operational backup,
+  credential, log or customer export is included. Historical/published exposure
+  remains a separate controlled audience/remediation decision.
+- Status/next action: implemented and focused deployment-content verified;
+  supplementary publication awaits owner review. Security commit remains local;
+  new team-guide/history/progress changes remain unstaged. No team-guide
+  commit/push is authorized by implication. Original unrelated edits remain
+  preserved; real Linux/Docker and external connectivity qualification is pending.
+
+### Retained functional qualification checkpoint
 
 - Revision: b63f07adc39ba6b70fab1eb7eb3792233ef15a4f
 - Checkpoint: checkpoint/ccv-core-v092-functional
